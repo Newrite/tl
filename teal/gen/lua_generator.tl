@@ -617,7 +617,10 @@ function lua_generator.generate(ast: Node, gen_target: GenTarget, opts?: Options
       ["op"] = {
          after = function(_: nil, node: Node, children: {Output}): Output
             local out: Output = { y = node.y, h = 0 }
-            if node.op.op == "@funcall" then
+            if node.enum_owner then
+               -- Parentheses allow a generated string to receive a method call.
+               table.insert(out, "(" .. string.format("%q", node.e2.tk) .. ")")
+            elseif node.op.op == "@funcall" then
                add_child(out, children[1], "", indent)
                table.insert(out, "(")
                add_child(out, children[3], "", indent)

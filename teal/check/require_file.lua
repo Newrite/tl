@@ -100,6 +100,9 @@ function require_file.search_and_load(env, module_name, extension_set)
       return nil, nil, tried
    end
 
+   if env.module_source then
+      code = env.module_source(found) or code
+   end
    env.module_filenames[module_name] = found
 
    local w = { f = found, x = 1, y = 1 }

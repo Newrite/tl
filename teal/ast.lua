@@ -240,6 +240,8 @@ local parse_typeargs_if_any
 
 
 
+
+
 local ast = {}
 
 
@@ -936,6 +938,7 @@ local function parse_newtype(state, block)
          if typename == "enum" then
             local enum_type = new_type(state, inner_type, "enum")
             enum_type.enumset = {}
+            enum_type.value_positions = {}
             enum_type.value_comments = {}
             local pending_comments = {}
             for _, value_block in _tl_ipairs(inner_type) do
@@ -949,6 +952,7 @@ local function parse_newtype(state, block)
                      value_str = value_str:sub(2, -2)
                   end
                   enum_type.enumset[value_str] = true
+                  enum_type.value_positions[value_str] = value_block
                   local comments = extract_attached_comments(pending_comments, value_block)
                   if comments then
                      enum_type.value_comments[value_str] = comments

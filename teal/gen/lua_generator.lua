@@ -617,7 +617,10 @@ function lua_generator.generate(ast, gen_target, opts)
       ["op"] = {
          after = function(_, node, children)
             local out = { y = node.y, h = 0 }
-            if node.op.op == "@funcall" then
+            if node.enum_owner then
+
+               _tl_table.insert(out, "(" .. _tl_string.format("%q", node.e2.tk) .. ")")
+            elseif node.op.op == "@funcall" then
                add_child(out, children[1], "", indent)
                _tl_table.insert(out, "(")
                add_child(out, children[3], "", indent)

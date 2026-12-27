@@ -779,6 +779,15 @@ local function total_map_check(keys: Type, seen_keys: {CheckableKey:Where}): boo
    return is_total, missing
 end
 
+-- A qualifier disappears during lowering. Do not silently drop calls or
+-- computed indexes that would have been evaluated by Lua.
+local function is_type_path(node: Node): boolean
+   while node.kind == "paren" or (node.kind == "op" and node.op.op == ".") do
+      node = node.e1
+   end
+   return node.kind == "variable"
+end
+
 local function discard_tuple(node: Node, t: Type, b: Type): Type
    if b is TupleType then
       node.discarded_tuple = true
@@ -1963,6 +1972,25 @@ visit_node.cbs = {
             return self.errs:invalid_at(node, "can only use 'is' on variables, not types")
          end
 
+         -- Resolve a qualified member before the ordinary value check. Keep
+         -- the original expression and its declaration for editor queries.
+         if node.op.op == "." and ra is TypeDeclType then
+            local owner = self:to_structural(ra.def)
+            if owner is EnumType then
+               if not is_type_path(node.e1) then
+                  return self.errs:invalid_at(node.e1, "enum member requires a static type path")
+               end
+               if node.is_lvalue then
+                  return self.errs:invalid_at(node.e2, "cannot assign to an enum member")
+               end
+               if not owner.enumset[node.e2.tk] then
+                  return self.errs:invalid_at(node.e2, "unknown enum member: " .. node.e2.tk)
+               end
+               node.enum_owner = owner
+               return typedecl_to_nominal(node, owner.declname or node.e2.tk, ra, owner)
+            end
+         end
+
          local ok, err = ensure_not_abstract(ra)
          if not ok then
             return self.errs:invalid_at(node.e1, err)
@@ -2456,7 +2484,22 @@ visit_node.cbs["..."] = visit_node.cbs["variable"]
 visit_node.cbs["argument_list"] = visit_node.cbs["variable_list"]
 visit_node.cbs["expression_list"] = visit_node.cbs["variable_list"]
 
-visit_node.after = function(_self: Context, node: Node, _children: {Type}, t: Type): Type
+visit_node.after = function(self: Context, node: Node, _children: {Type}, t: Type): Type
+   -- Keep type receivers distinguishable from enum values even in an
+   -- unfinished expression (the parser recovers a trailing dot as a paren).
+   if self.collector and (node.kind == "variable" or node.kind == "op") then
+      local decl = t is NominalType and t.resolved or t
+      if decl is TypeDeclType then
+         local def: Type = decl.def
+         if def is NominalType then
+            def = def.resolved
+         end
+         if def is EnumType and is_type_path(node) then
+            node.enum_namespace = def
+         end
+      end
+   end
+
    if node.expanded then
       macroexps.apply(node)
    end

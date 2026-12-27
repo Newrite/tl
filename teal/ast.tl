@@ -177,6 +177,8 @@ local record Node
    op: Operator
    compat_ref: string
    compat_alias: string
+   enum_owner: EnumType
+   enum_namespace: EnumType
    runtime_type: string
    e1: Node
    e2: Node
@@ -936,6 +938,7 @@ local function parse_newtype(state: ParseState, block: Block): Node
          if typename as string == "enum" then
             local enum_type = new_type(state, inner_type, "enum") as EnumType
             enum_type.enumset = {}
+            enum_type.value_positions = {}
             enum_type.value_comments = {}
             local pending_comments: {Block} = {}
             for _, value_block in ipairs(inner_type) do
@@ -949,6 +952,7 @@ local function parse_newtype(state: ParseState, block: Block): Node
                      value_str = value_str:sub(2, -2)
                   end
                   enum_type.enumset[value_str] = true
+                  enum_type.value_positions[value_str] = value_block
                   local comments = extract_attached_comments(pending_comments, value_block)
                   if comments then
                      enum_type.value_comments[value_str] = comments

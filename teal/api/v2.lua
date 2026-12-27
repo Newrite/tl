@@ -74,6 +74,8 @@ local v2 = { CheckOptions = {}, EnvOptions = {} }
 
 
 
+
+
 environment.set_require_module_fn(require_file.require_module)
 
 v2.warning_kinds = errors.warning_kinds
@@ -206,6 +208,7 @@ end
 v2.new_env = function(opts)
    local env = env_from_check_options(opts and opts.defaults)
 
+   if opts then env.module_source = opts.module_source end
    if opts and opts.predefined_modules then
       local ok, err = predefine_modules(env, opts.predefined_modules)
       if not ok then

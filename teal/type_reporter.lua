@@ -134,6 +134,7 @@ local typecodes = {
    UNKNOWN = 0x80008000,
    INVALID = 0x80000000,
 }
+type_reporter.typecodes = typecodes
 
 
 

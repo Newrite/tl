@@ -76,6 +76,8 @@ local v2 = { CheckOptions = {}, EnvOptions = {} }
 
 
 
+
+
 environment.set_require_module_fn(require_file.require_module)
 
 v2.warning_kinds = errors.warning_kinds
@@ -208,6 +210,7 @@ end
 v2.new_env = function(opts)
    local env = env_from_check_options(opts and opts.defaults)
 
+   if opts then env.module_source = opts.module_source end
    if opts and opts.predefined_modules then
       local ok, err = predefine_modules(env, opts.predefined_modules)
       if not ok then
@@ -356,6 +359,8 @@ local lexer = require("teal.lexer")
 local parse_type
 local parse_type_list
 local parse_typeargs_if_any
+
+
 
 
 
@@ -1194,6 +1199,7 @@ local function parse_newtype(state, block)
          if typename == "enum" then
             local enum_type = new_type(state, inner_type, "enum")
             enum_type.enumset = {}
+            enum_type.value_positions = {}
             enum_type.value_comments = {}
             local pending_comments = {}
             for _, value_block in _tl_ipairs(inner_type) do
@@ -1207,6 +1213,7 @@ local function parse_newtype(state, block)
                      value_str = value_str:sub(2, -2)
                   end
                   enum_type.enumset[value_str] = true
+                  enum_type.value_positions[value_str] = value_block
                   local comments = extract_attached_comments(pending_comments, value_block)
                   if comments then
                      enum_type.value_comments[value_str] = comments
@@ -6738,6 +6745,9 @@ function require_file.search_and_load(env, module_name, extension_set)
       return nil, nil, tried
    end
 
+   if env.module_source then
+      code = env.module_source(found) or code
+   end
    env.module_filenames[module_name] = found
 
    local w = { f = found, x = 1, y = 1 }
@@ -8309,6 +8319,15 @@ local function total_map_check(keys, seen_keys)
    return is_total, missing
 end
 
+
+
+local function is_type_path(node)
+   while node.kind == "paren" or (node.kind == "op" and node.op.op == ".") do
+      node = node.e1
+   end
+   return node.kind == "variable"
+end
+
 local function discard_tuple(node, t, b)
    if b.typename == "tuple" then
       node.discarded_tuple = true
@@ -9493,6 +9512,25 @@ visit_node.cbs = {
             return self.errs:invalid_at(node, "can only use 'is' on variables, not types")
          end
 
+
+
+         if node.op.op == "." and ra.typename == "typedecl" then
+            local owner = self:to_structural(ra.def)
+            if owner.typename == "enum" then
+               if not is_type_path(node.e1) then
+                  return self.errs:invalid_at(node.e1, "enum member requires a static type path")
+               end
+               if node.is_lvalue then
+                  return self.errs:invalid_at(node.e2, "cannot assign to an enum member")
+               end
+               if not owner.enumset[node.e2.tk] then
+                  return self.errs:invalid_at(node.e2, "unknown enum member: " .. node.e2.tk)
+               end
+               node.enum_owner = owner
+               return typedecl_to_nominal(node, owner.declname or node.e2.tk, ra, owner)
+            end
+         end
+
          local ok, err = ensure_not_abstract(ra)
          if not ok then
             return self.errs:invalid_at(node.e1, err)
@@ -9986,7 +10024,22 @@ visit_node.cbs["..."] = visit_node.cbs["variable"]
 visit_node.cbs["argument_list"] = visit_node.cbs["variable_list"]
 visit_node.cbs["expression_list"] = visit_node.cbs["variable_list"]
 
-visit_node.after = function(_self, node, _children, t)
+visit_node.after = function(self, node, _children, t)
+
+
+   if self.collector and (node.kind == "variable" or node.kind == "op") then
+      local decl = t.typename == "nominal" and t.resolved or t
+      if decl.typename == "typedecl" then
+         local def = decl.def
+         if def.typename == "nominal" then
+            def = def.resolved
+         end
+         if def.typename == "enum" and is_type_path(node) then
+            node.enum_namespace = def
+         end
+      end
+   end
+
    if node.expanded then
       macroexps.apply(node)
    end
@@ -10427,6 +10480,7 @@ local a_type = types.a_type
 
 
 local environment = { EnvOptions = {}, Env = {}, Result = {} }
+
 
 
 
@@ -12306,7 +12360,10 @@ function lua_generator.generate(ast, gen_target, opts)
       ["op"] = {
          after = function(_, node, children)
             local out = { y = node.y, h = 0 }
-            if node.op.op == "@funcall" then
+            if node.enum_owner then
+
+               _tl_table.insert(out, "(" .. _tl_string.format("%q", node.e2.tk) .. ")")
+            elseif node.op.op == "@funcall" then
                add_child(out, children[1], "", indent)
                _tl_table.insert(out, "(")
                add_child(out, children[3], "", indent)
@@ -18214,6 +18271,7 @@ local typecodes = {
    UNKNOWN = 0x80008000,
    INVALID = 0x80000000,
 }
+type_reporter.typecodes = typecodes
 
 
 
@@ -18645,6 +18703,7 @@ local TL_DEBUG = tldebug.TL_DEBUG
 
 
 local types = { GenericType = {}, StringType = {}, IntegerType = {}, BooleanType = {}, BooleanContextType = {}, TypeDeclType = {}, LiteralTableItemType = {}, NominalType = {}, SelfType = {}, ArrayType = {}, RecordType = {}, InterfaceType = {}, InvalidType = {}, UnknownType = {}, TupleType = {}, UnresolvedTypeArgType = {}, UnresolvableTypeArgType = {}, TypeVarType = {}, MapType = {}, NilType = {}, EmptyTableType = {}, UnresolvedEmptyTableValueType = {}, FunctionType = {}, UnionType = {}, TupleTableType = {}, PolyType = {}, EnumType = {} }
+
 
 
 

@@ -49,6 +49,8 @@ local record v2
    record EnvOptions
       defaults: CheckOptions
       predefined_modules: {string}
+      -- Optional in-memory source for a resolved module. nil keeps the disk content.
+      module_source: function(filename: string): string
    end
 
    -- abstract type
@@ -206,6 +208,7 @@ end
 v2.new_env = function(opts?: EnvOptions): Env, string
    local env = env_from_check_options(opts and opts.defaults)
 
+   if opts then env.module_source = opts.module_source end
    if opts and opts.predefined_modules then
       local ok, err = predefine_modules(env, opts.predefined_modules)
       if not ok then

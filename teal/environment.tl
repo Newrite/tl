@@ -62,6 +62,7 @@ local record environment
       reporter: TypeReporter
       keep_going: boolean
       report_types: boolean
+      module_source: function(filename: string): string
 
       -- private:
       opts: EnvOptions

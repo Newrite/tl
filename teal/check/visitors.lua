@@ -779,6 +779,15 @@ local function total_map_check(keys, seen_keys)
    return is_total, missing
 end
 
+
+
+local function is_type_path(node)
+   while node.kind == "paren" or (node.kind == "op" and node.op.op == ".") do
+      node = node.e1
+   end
+   return node.kind == "variable"
+end
+
 local function discard_tuple(node, t, b)
    if b.typename == "tuple" then
       node.discarded_tuple = true
@@ -1963,6 +1972,25 @@ visit_node.cbs = {
             return self.errs:invalid_at(node, "can only use 'is' on variables, not types")
          end
 
+
+
+         if node.op.op == "." and ra.typename == "typedecl" then
+            local owner = self:to_structural(ra.def)
+            if owner.typename == "enum" then
+               if not is_type_path(node.e1) then
+                  return self.errs:invalid_at(node.e1, "enum member requires a static type path")
+               end
+               if node.is_lvalue then
+                  return self.errs:invalid_at(node.e2, "cannot assign to an enum member")
+               end
+               if not owner.enumset[node.e2.tk] then
+                  return self.errs:invalid_at(node.e2, "unknown enum member: " .. node.e2.tk)
+               end
+               node.enum_owner = owner
+               return typedecl_to_nominal(node, owner.declname or node.e2.tk, ra, owner)
+            end
+         end
+
          local ok, err = ensure_not_abstract(ra)
          if not ok then
             return self.errs:invalid_at(node.e1, err)
@@ -2456,7 +2484,22 @@ visit_node.cbs["..."] = visit_node.cbs["variable"]
 visit_node.cbs["argument_list"] = visit_node.cbs["variable_list"]
 visit_node.cbs["expression_list"] = visit_node.cbs["variable_list"]
 
-visit_node.after = function(_self, node, _children, t)
+visit_node.after = function(self, node, _children, t)
+
+
+   if self.collector and (node.kind == "variable" or node.kind == "op") then
+      local decl = t.typename == "nominal" and t.resolved or t
+      if decl.typename == "typedecl" then
+         local def = decl.def
+         if def.typename == "nominal" then
+            def = def.resolved
+         end
+         if def.typename == "enum" and is_type_path(node) then
+            node.enum_namespace = def
+         end
+      end
+   end
+
    if node.expanded then
       macroexps.apply(node)
    end

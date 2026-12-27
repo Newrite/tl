@@ -341,6 +341,7 @@ local record types
       where self.typename == "enum"
 
       enumset: {string:boolean}
+      value_positions: {string:Where}
       value_comments: {string:{Comment}}
    end
 
