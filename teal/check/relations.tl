@@ -619,6 +619,12 @@ relations.subtype_relations = {
             return ck:is_a(union_a and ra or a, union_b and rb or b)
          end
 
+         -- An enum extension adds alternatives. Values can only flow
+         -- from the narrower base into the explicitly wider enum.
+         if ra is EnumType and rb is EnumType and rb.includes and rb.includes[ra.typeid] then
+            return true
+         end
+
          -- match interface subtyping
          if rb is InterfaceType then
             return a_is_interface_b(ck, a, b)
@@ -639,6 +645,9 @@ relations.subtype_relations = {
       ["*"] = subtype_nominal,
    },
    ["enum"] = {
+      ["enum"] = function(_ck: TypeChecker, a: EnumType, b: EnumType): boolean, {Error}
+         return b.includes and b.includes[a.typeid] or false
+      end,
       ["string"] = compare_true,
    },
    ["string"] = {

@@ -340,6 +340,9 @@ local record types
       is StructuralType, HasDeclName
       where self.typename == "enum"
 
+      -- A wider vocabulary accepts exactly the declared bases and their ancestors.
+      bases: {Type}
+      includes: {integer:boolean}
       enumset: {string:boolean}
       value_positions: {string:Where}
       value_comments: {string:{Comment}}

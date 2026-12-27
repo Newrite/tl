@@ -620,6 +620,12 @@ relations.subtype_relations = {
          end
 
 
+
+         if ra.typename == "enum" and rb.typename == "enum" and rb.includes and rb.includes[ra.typeid] then
+            return true
+         end
+
+
          if rb.typename == "interface" then
             return a_is_interface_b(ck, a, b)
          end
@@ -639,6 +645,9 @@ relations.subtype_relations = {
       ["*"] = subtype_nominal,
    },
    ["enum"] = {
+      ["enum"] = function(_ck, a, b)
+         return b.includes and b.includes[a.typeid] or false
+      end,
       ["string"] = compare_true,
    },
    ["string"] = {

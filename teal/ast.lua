@@ -942,7 +942,10 @@ local function parse_newtype(state, block)
             enum_type.value_comments = {}
             local pending_comments = {}
             for _, value_block in _tl_ipairs(inner_type) do
-               if value_block.kind == "comment" then
+               if value_block.kind == "nominal_type" then
+                  enum_type.bases = enum_type.bases or {}
+                  _tl_table.insert(enum_type.bases, parse_type(state, value_block))
+               elseif value_block.kind == "comment" then
                   _tl_table.insert(pending_comments, value_block)
                elseif value_block and value_block.tk then
                   local value_str = value_block.tk

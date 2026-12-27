@@ -2758,7 +2758,47 @@ visit_type.cbs["string"] = default_type_visitor
 visit_type.cbs["tupletable"] = default_type_visitor
 visit_type.cbs["array"] = default_type_visitor
 visit_type.cbs["map"] = default_type_visitor
-visit_type.cbs["enum"] = default_type_visitor
+visit_type.cbs["enum"] = {
+   after = function(self, typ, _children)
+      if not typ.bases or typ.includes then
+         return typ
+      end
+
+      typ.includes = {}
+      local direct = {}
+      for _, name in _tl_ipairs(typ.bases) do
+         local base = name.typename == "nominal" and self:resolve_nominal(name) or name
+         if not (base.typename == "enum") then
+            if base.typename ~= "invalid" then
+               self.errs:add(name, "%s is not an enum", name)
+            end
+         elseif base == typ or (base.bases and not base.includes) then
+            self.errs:add(name, "enum base must be declared before its extension")
+         elseif direct[base.typeid] then
+            self.errs:add(name, "repeated enum base %s", name)
+         else
+            direct[base.typeid] = true
+            typ.includes[base.typeid] = true
+            if base.includes then
+               for id in _tl_pairs(base.includes) do
+                  typ.includes[id] = true
+               end
+            end
+            for value in _tl_pairs(base.enumset) do
+               local pos = base.value_positions[value]
+               if typ.enumset[value] and typ.value_positions[value] ~= pos then
+                  self.errs:add(name, "conflicting enum member: " .. value)
+               else
+                  typ.enumset[value] = true
+                  typ.value_positions[value] = pos
+                  typ.value_comments[value] = base.value_comments[value]
+               end
+            end
+         end
+      end
+      return typ
+   end,
+}
 visit_type.cbs["boolean"] = default_type_visitor
 visit_type.cbs["nil"] = default_type_visitor
 visit_type.cbs["number"] = default_type_visitor

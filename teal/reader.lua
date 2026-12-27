@@ -1903,6 +1903,21 @@ read_nested_type = function(ps, i, tn)
 end
 
 read_enum_body = function(ps, i, def)
+   if ps.tokens[i].tk == "is" then
+      repeat
+         i = i + 1
+         local start = i
+         local base
+         i, base = read_simple_type_or_nominal(ps, i)
+         if not base then
+            return i, false
+         elseif base.kind ~= "nominal_type" then
+            return fail(ps, start, "expected an enum name"), false
+         end
+         _tl_table.insert(def, base)
+      until ps.tokens[i].tk ~= ","
+   end
+
    while ps.tokens[i].tk ~= "$EOF$" and ps.tokens[i].tk ~= "end" do
       local comment_blocks = collect_comment_blocks(ps, i)
       local item

@@ -52,3 +52,40 @@ indexed expression cannot serve as a static qualifier.
 Checked generation emits a string literal, with no lookup or additional
 table for the member. Use `tl gen --check` or `tl.gen`. An unchecked
 parse tree alone cannot distinguish a type from a shadowing variable.
+
+## Extending a string enum (Newrite)
+
+Use `is` in an enum declaration to add alternatives to an existing vocabulary.
+
+```lua
+local enum Refusal
+   "busy"
+   "unavailable"
+end
+
+local enum PurchaseFailure is Refusal
+   "missing_receipt"
+end
+
+local function report(reason: Refusal): PurchaseFailure
+   return reason
+end
+
+local failure: PurchaseFailure = report(Refusal.busy)
+assert(failure == PurchaseFailure.busy)
+```
+
+A base value fits the wider type. A variable of the wider type cannot be
+assigned back to the base. Two independent declarations stay distinct even
+if their strings are identical. Use the same type or a type alias when the
+whole vocabulary is identical.
+
+Bases may be qualified names or aliases. Separate multiple bases with commas,
+as in `enum Outcome is api.Refusal, LocalFailure`. Declare bases first.
+A common ancestor reached by two paths contributes a member once. Redeclaring
+an inherited code or inheriting it from two independent declarations is an
+error. A `<total>` map keyed by the wider type must cover inherited values too.
+
+Extensions add no runtime conversion. A Lua string from an untyped caller
+still needs validation. An expression such as `value is Refusal` checks the
+string representation only.

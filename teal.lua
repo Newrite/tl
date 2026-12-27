@@ -944,7 +944,10 @@ local function parse_newtype(state, block)
             enum_type.value_comments = {}
             local pending_comments = {}
             for _, value_block in _tl_ipairs(inner_type) do
-               if value_block.kind == "comment" then
+               if value_block.kind == "nominal_type" then
+                  enum_type.bases = enum_type.bases or {}
+                  _tl_table.insert(enum_type.bases, parse_type(state, value_block))
+               elseif value_block.kind == "comment" then
                   _tl_table.insert(pending_comments, value_block)
                elseif value_block and value_block.tk then
                   local value_str = value_block.tk
@@ -5996,6 +5999,12 @@ relations.subtype_relations = {
          end
 
 
+
+         if ra.typename == "enum" and rb.typename == "enum" and rb.includes and rb.includes[ra.typeid] then
+            return true
+         end
+
+
          if rb.typename == "interface" then
             return a_is_interface_b(ck, a, b)
          end
@@ -6015,6 +6024,9 @@ relations.subtype_relations = {
       ["*"] = subtype_nominal,
    },
    ["enum"] = {
+      ["enum"] = function(_ck, a, b)
+         return b.includes and b.includes[a.typeid] or false
+      end,
       ["string"] = compare_true,
    },
    ["string"] = {
@@ -10039,7 +10051,47 @@ visit_type.cbs["string"] = default_type_visitor
 visit_type.cbs["tupletable"] = default_type_visitor
 visit_type.cbs["array"] = default_type_visitor
 visit_type.cbs["map"] = default_type_visitor
-visit_type.cbs["enum"] = default_type_visitor
+visit_type.cbs["enum"] = {
+   after = function(self, typ, _children)
+      if not typ.bases or typ.includes then
+         return typ
+      end
+
+      typ.includes = {}
+      local direct = {}
+      for _, name in _tl_ipairs(typ.bases) do
+         local base = name.typename == "nominal" and self:resolve_nominal(name) or name
+         if not (base.typename == "enum") then
+            if base.typename ~= "invalid" then
+               self.errs:add(name, "%s is not an enum", name)
+            end
+         elseif base == typ or (base.bases and not base.includes) then
+            self.errs:add(name, "enum base must be declared before its extension")
+         elseif direct[base.typeid] then
+            self.errs:add(name, "repeated enum base %s", name)
+         else
+            direct[base.typeid] = true
+            typ.includes[base.typeid] = true
+            if base.includes then
+               for id in _tl_pairs(base.includes) do
+                  typ.includes[id] = true
+               end
+            end
+            for value in _tl_pairs(base.enumset) do
+               local pos = base.value_positions[value]
+               if typ.enumset[value] and typ.value_positions[value] ~= pos then
+                  self.errs:add(name, "conflicting enum member: " .. value)
+               else
+                  typ.enumset[value] = true
+                  typ.value_positions[value] = pos
+                  typ.value_comments[value] = base.value_comments[value]
+               end
+            end
+         end
+      end
+      return typ
+   end,
+}
 visit_type.cbs["boolean"] = default_type_visitor
 visit_type.cbs["nil"] = default_type_visitor
 visit_type.cbs["number"] = default_type_visitor
@@ -16496,6 +16548,21 @@ read_nested_type = function(ps, i, tn)
 end
 
 read_enum_body = function(ps, i, def)
+   if ps.tokens[i].tk == "is" then
+      repeat
+         i = i + 1
+         local start = i
+         local base
+         i, base = read_simple_type_or_nominal(ps, i)
+         if not base then
+            return i, false
+         elseif base.kind ~= "nominal_type" then
+            return fail(ps, start, "expected an enum name"), false
+         end
+         _tl_table.insert(def, base)
+      until ps.tokens[i].tk ~= ","
+   end
+
    while ps.tokens[i].tk ~= "$EOF$" and ps.tokens[i].tk ~= "end" do
       local comment_blocks = collect_comment_blocks(ps, i)
       local item
@@ -18854,6 +18921,9 @@ local TL_DEBUG = tldebug.TL_DEBUG
 
 
 local types = { GenericType = {}, StringType = {}, IntegerType = {}, BooleanType = {}, BooleanContextType = {}, TypeDeclType = {}, LiteralTableItemType = {}, NominalType = {}, SelfType = {}, ArrayType = {}, RecordType = {}, InterfaceType = {}, InvalidType = {}, UnknownType = {}, TupleType = {}, UnresolvedTypeArgType = {}, UnresolvableTypeArgType = {}, TypeVarType = {}, MapType = {}, NilType = {}, EmptyTableType = {}, UnresolvedEmptyTableValueType = {}, FunctionType = {}, UnionType = {}, TupleTableType = {}, PolyType = {}, EnumType = {} }
+
+
+
 
 
 
