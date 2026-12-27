@@ -1,4 +1,4 @@
-local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local assert = _tl_compat and _tl_compat.assert or assert; local debug = _tl_compat and _tl_compat.debug or debug; local io = _tl_compat and _tl_compat.io or io; local ipairs = _tl_compat and _tl_compat.ipairs or ipairs; local load = _tl_compat and _tl_compat.load or load; local math = _tl_compat and _tl_compat.math or math; local _tl_math_maxinteger = math.maxinteger or math.pow(2, 53); local os = _tl_compat and _tl_compat.os or os; local package = _tl_compat and _tl_compat.package or package; local pairs = _tl_compat and _tl_compat.pairs or pairs; local string = _tl_compat and _tl_compat.string or string; local table = _tl_compat and _tl_compat.table or table; local type = type; local utf8 = _tl_compat and _tl_compat.utf8 or utf8
+local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local _tl_assert = _tl_compat and _tl_compat.assert or assert; local _tl_debug = _tl_compat and _tl_compat.debug or debug; local _tl_floor = math.floor; local _tl_io = _tl_compat and _tl_compat.io or io; local _tl_ipairs = _tl_compat and _tl_compat.ipairs or ipairs; local _tl_load = _tl_compat and _tl_compat.load or load; local _tl_math = _tl_compat and _tl_compat.math or math; local _tl_math_maxinteger = math.maxinteger or 9007199254740992; local _tl_os = _tl_compat and _tl_compat.os or os; local _tl_package = _tl_compat and _tl_compat.package or package; local _tl_pairs = _tl_compat and _tl_compat.pairs or pairs; local _tl_string = _tl_compat and _tl_compat.string or string; local _tl_table = _tl_compat and _tl_compat.table or table; local _tl_type = type; local _tl_utf8 = _tl_compat and _tl_compat.utf8 or utf8
 local VERSION = "0.24.8"
 
 
@@ -856,8 +856,8 @@ local DEFAULT_GEN_TARGET = "5.3"
 
 
 
-local TL_DEBUG = os.getenv("TL_DEBUG")
-local TL_DEBUG_FACTS = os.getenv("TL_DEBUG_FACTS")
+local TL_DEBUG = _tl_os.getenv("TL_DEBUG")
+local TL_DEBUG_FACTS = _tl_os.getenv("TL_DEBUG_FACTS")
 local TL_DEBUG_MAXLINE = _tl_math_maxinteger
 
 if TL_DEBUG_FACTS and not TL_DEBUG then
@@ -865,15 +865,15 @@ if TL_DEBUG_FACTS and not TL_DEBUG then
 end
 
 if TL_DEBUG then
-   local max = assert(tonumber(TL_DEBUG), "TL_DEBUG was defined, but not a number")
+   local max = _tl_assert(tonumber(TL_DEBUG), "TL_DEBUG was defined, but not a number")
    if max < 0 then
-      TL_DEBUG_MAXLINE = math.tointeger(-max)
+      TL_DEBUG_MAXLINE = _tl_math.tointeger(-max)
    elseif max > 1 then
       local count = 0
       local skip
-      debug.sethook(function(event)
+      _tl_debug.sethook(function(event)
          if event == "call" or event == "tail call" or event == "return" then
-            local info = debug.getinfo(2)
+            local info = _tl_debug.getinfo(2)
 
             if skip then
                if info.name == skip and event == "return" then
@@ -886,8 +886,8 @@ if TL_DEBUG then
             end
 
             local name = info.name or "<anon>", info.currentline > 0 and "@" .. info.currentline or ""
-            io.stderr:write(name, " :: ", event, "\n")
-            io.stderr:flush()
+            _tl_io.stderr:write(name, " :: ", event, "\n")
+            _tl_io.stderr:flush()
          else
             count = count + 100
             if count > max then
@@ -1017,57 +1017,57 @@ do
       ["["] = "got [",
    }
 
-   for c = string.byte("a"), string.byte("z") do
-      lex_any_char_states[string.char(c)] = "identifier"
+   for c = _tl_string.byte("a"), _tl_string.byte("z") do
+      lex_any_char_states[_tl_string.char(c)] = "identifier"
    end
-   for c = string.byte("A"), string.byte("Z") do
-      lex_any_char_states[string.char(c)] = "identifier"
+   for c = _tl_string.byte("A"), _tl_string.byte("Z") do
+      lex_any_char_states[_tl_string.char(c)] = "identifier"
    end
    lex_any_char_states["_"] = "identifier"
 
-   for c = string.byte("1"), string.byte("9") do
-      lex_any_char_states[string.char(c)] = "number dec"
+   for c = _tl_string.byte("1"), _tl_string.byte("9") do
+      lex_any_char_states[_tl_string.char(c)] = "number dec"
    end
 
    local lex_word = {}
-   for c = string.byte("a"), string.byte("z") do
-      lex_word[string.char(c)] = true
+   for c = _tl_string.byte("a"), _tl_string.byte("z") do
+      lex_word[_tl_string.char(c)] = true
    end
-   for c = string.byte("A"), string.byte("Z") do
-      lex_word[string.char(c)] = true
+   for c = _tl_string.byte("A"), _tl_string.byte("Z") do
+      lex_word[_tl_string.char(c)] = true
    end
-   for c = string.byte("0"), string.byte("9") do
-      lex_word[string.char(c)] = true
+   for c = _tl_string.byte("0"), _tl_string.byte("9") do
+      lex_word[_tl_string.char(c)] = true
    end
    lex_word["_"] = true
 
    local lex_decimals = {}
-   for c = string.byte("0"), string.byte("9") do
-      lex_decimals[string.char(c)] = true
+   for c = _tl_string.byte("0"), _tl_string.byte("9") do
+      lex_decimals[_tl_string.char(c)] = true
    end
 
    local lex_hexadecimals = {}
-   for c = string.byte("0"), string.byte("9") do
-      lex_hexadecimals[string.char(c)] = true
+   for c = _tl_string.byte("0"), _tl_string.byte("9") do
+      lex_hexadecimals[_tl_string.char(c)] = true
    end
-   for c = string.byte("a"), string.byte("f") do
-      lex_hexadecimals[string.char(c)] = true
+   for c = _tl_string.byte("a"), _tl_string.byte("f") do
+      lex_hexadecimals[_tl_string.char(c)] = true
    end
-   for c = string.byte("A"), string.byte("F") do
-      lex_hexadecimals[string.char(c)] = true
+   for c = _tl_string.byte("A"), _tl_string.byte("F") do
+      lex_hexadecimals[_tl_string.char(c)] = true
    end
 
    local lex_any_char_kinds = {}
    local single_char_kinds = { "[", "]", "(", ")", "{", "}", ",", ";", "?" }
-   for _, c in ipairs(single_char_kinds) do
+   for _, c in _tl_ipairs(single_char_kinds) do
       lex_any_char_kinds[c] = c
    end
-   for _, c in ipairs({ "#", "+", "*", "|", "&", "%", "^" }) do
+   for _, c in _tl_ipairs({ "#", "+", "*", "|", "&", "%", "^" }) do
       lex_any_char_kinds[c] = "op"
    end
 
    local lex_space = {}
-   for _, c in ipairs({ " ", "\t", "\v", "\n", "\r" }) do
+   for _, c in _tl_ipairs({ " ", "\t", "\v", "\n", "\r" }) do
       lex_space[c] = true
    end
 
@@ -1210,7 +1210,7 @@ do
 
       local function add_syntax_error(msg)
          local t = tokens[nt]
-         table.insert(errs, {
+         _tl_table.insert(errs, {
             filename = filename,
             y = t.y,
             x = t.x,
@@ -1395,7 +1395,7 @@ do
                   state = "pragma any"
                else
                   state = "comment short"
-                  table.remove(tokens)
+                  _tl_table.remove(tokens)
                   nt = nt - 1
                   drop_token()
                end
@@ -1604,7 +1604,7 @@ do
          end
       end
 
-      table.insert(tokens, { x = x + 1, y = y, i = i, tk = "$EOF$", kind = "$EOF$", comments = comments })
+      _tl_table.insert(tokens, { x = x + 1, y = y, i = i, tk = "$EOF$", kind = "$EOF$", comments = comments })
 
       return tokens, errs
    end
@@ -1615,7 +1615,7 @@ local function binary_search(list, item, cmp)
    local mid
    local s, e = 1, len
    while s <= e do
-      mid = math.floor((s + e) / 2)
+      mid = _tl_floor((s + e) / 2)
       local val = list[mid]
       local res = cmp(val, item)
       if res then
@@ -2301,6 +2301,10 @@ local Node = { ExpectedContext = {} }
 
 
 
+
+
+
+
 local show_type
 
 local type_mt = {
@@ -2349,7 +2353,7 @@ end
 
 
 local function a_function(w, t)
-   assert(t.min_arity)
+   _tl_assert(t.min_arity)
    return a_type(w, "function", t)
 end
 
@@ -2383,7 +2387,7 @@ local an_operator
 
 local function shallow_copy_new_type(t)
    local copy = {}
-   for k, v in pairs(t) do
+   for k, v in _tl_pairs(t) do
       copy[k] = v
    end
    copy.typeid = new_typeid()
@@ -2396,7 +2400,7 @@ end
 
 local function shallow_copy_table(t)
    local copy = {}
-   for k, v in pairs(t) do
+   for k, v in _tl_pairs(t) do
       copy[k] = v
    end
    return copy
@@ -2406,26 +2410,26 @@ end
 local function clear_redundant_errors(errors)
    local redundant = {}
    local lastx, lasty = 0, 0
-   for i, err in ipairs(errors) do
+   for i, err in _tl_ipairs(errors) do
       err.i = i
    end
-   table.sort(errors, function(a, b)
-      local af = assert(a.filename)
-      local bf = assert(b.filename)
+   _tl_table.sort(errors, function(a, b)
+      local af = _tl_assert(a.filename)
+      local bf = _tl_assert(b.filename)
       return af < bf or
       (af == bf and (a.y < b.y or
       (a.y == b.y and (a.x < b.x or
       (a.x == b.x and (a.i < b.i))))))
    end)
-   for i, err in ipairs(errors) do
+   for i, err in _tl_ipairs(errors) do
       err.i = nil
       if err.x == lastx and err.y == lasty then
-         table.insert(redundant, i)
+         _tl_table.insert(redundant, i)
       end
       lastx, lasty = err.x, err.y
    end
    for i = #redundant, 1, -1 do
-      table.remove(errors, redundant[i])
+      _tl_table.remove(errors, redundant[i])
    end
 end
 
@@ -2514,11 +2518,11 @@ do
    local function fail(ps, i, msg)
       if not ps.tokens[i] then
          local eof = ps.tokens[#ps.tokens]
-         table.insert(ps.errs, { filename = ps.filename, y = eof.y, x = eof.x, msg = msg or "unexpected end of file" })
+         _tl_table.insert(ps.errs, { filename = ps.filename, y = eof.y, x = eof.x, msg = msg or "unexpected end of file" })
          return #ps.tokens
       end
-      table.insert(ps.errs, { filename = ps.filename, y = ps.tokens[i].y, x = ps.tokens[i].x, msg = assert(msg, "syntax error, but no error message provided") })
-      return math.min(#ps.tokens, i + 1)
+      _tl_table.insert(ps.errs, { filename = ps.filename, y = ps.tokens[i].y, x = ps.tokens[i].x, msg = _tl_assert(msg, "syntax error, but no error message provided") })
+      return _tl_math.min(#ps.tokens, i + 1)
    end
 
    local function end_at(node, tk)
@@ -2547,7 +2551,7 @@ do
       end
       end_at(node, ps.tokens[i])
       if ps.end_alignment_hint then
-         table.insert(ps.errs, ps.end_alignment_hint)
+         _tl_table.insert(ps.errs, ps.end_alignment_hint)
          ps.end_alignment_hint = nil
       end
       return fail(ps, i, "syntax error, expected 'end' to close construct started at " .. ps.filename .. ":" .. ps.tokens[istart].y .. ":" .. ps.tokens[istart].x .. ":")
@@ -2658,7 +2662,7 @@ do
    local function skip_type_body(ps, i)
       local tn = ps.tokens[i].tk
       i = i + 1
-      assert(parse_type_body_fns[tn], tn .. " has no parse body function")
+      _tl_assert(parse_type_body_fns[tn], tn .. " has no parse body function")
       local ii, tt = parse_type_body(ps, i, i - 1, {}, tn)
       return ii, not not tt
    end
@@ -2727,8 +2731,8 @@ do
                i = verify_tk(try_ps, i, "=")
                i, node.value = parse_table_value(try_ps, i)
                if node.value then
-                  for _, e in ipairs(try_ps.errs) do
-                     table.insert(ps.errs, e)
+                  for _, e in _tl_ipairs(try_ps.errs) do
+                     _tl_table.insert(ps.errs, e)
                   end
                   return i, node, n
                end
@@ -2768,7 +2772,7 @@ do
          local oldn = n
          i, item, n = parse_item(ps, i, n)
          n = n or oldn
-         table.insert(list, item)
+         _tl_table.insert(list, item)
          if ps.tokens[i].tk == "," then
             i = i + 1
             if sep == "sep" and close[ps.tokens[i].tk] then
@@ -2779,10 +2783,10 @@ do
             i = i + 1
          elseif not close[ps.tokens[i].tk] then
             local options = {}
-            for k, _ in pairs(close) do
-               table.insert(options, "'" .. k .. "'")
+            for k, _ in _tl_pairs(close) do
+               _tl_table.insert(options, "'" .. k .. "'")
             end
-            table.sort(options)
+            _tl_table.sort(options)
             local first = options[1]:sub(2, -2)
             local msg
 
@@ -2790,8 +2794,8 @@ do
                msg = "syntax error, cannot perform an assignment here (did you mean '=='?)"
                i = failskip(ps, i, msg, parse_expression, i + 1)
             else
-               table.insert(options, "','")
-               msg = "syntax error, expected one of: " .. table.concat(options, ", ")
+               _tl_table.insert(options, "','")
+               msg = "syntax error, expected one of: " .. _tl_table.concat(options, ", ")
                fail(ps, i, msg)
             end
 
@@ -2799,7 +2803,7 @@ do
 
             if first ~= "}" and ps.tokens[i].y ~= ps.tokens[i - 1].y then
 
-               table.insert(ps.tokens, i, { tk = first, y = ps.tokens[i - 1].y, x = ps.tokens[i - 1].x + 1, kind = "keyword" })
+               _tl_table.insert(ps.tokens, i, { tk = first, y = ps.tokens[i - 1].y, x = ps.tokens[i - 1].x + 1, kind = "keyword" })
                return i, list
             end
          end
@@ -2831,11 +2835,11 @@ do
       if not item then
          return i, list
       end
-      for _, e in ipairs(try_ps.errs) do
-         table.insert(ps.errs, e)
+      for _, e in _tl_ipairs(try_ps.errs) do
+         _tl_table.insert(ps.errs, e)
       end
       i = tryi
-      table.insert(list, item)
+      _tl_table.insert(list, item)
       while ps.tokens[i].tk == "," and
          (not ret_lookahead or
          (not (ps.tokens[i + 1].kind == "identifier" and
@@ -2843,7 +2847,7 @@ do
 
          i = i + 1
          i, item = parse_item(ps, i)
-         table.insert(list, item)
+         _tl_table.insert(list, item)
       end
       return i, list
    end
@@ -2945,7 +2949,7 @@ do
       while ps.tokens[i].tk == "." do
          i = i + 1
          if ps.tokens[i].kind == "identifier" then
-            table.insert(typ.names, ps.tokens[i].tk)
+            _tl_table.insert(typ.names, ps.tokens[i].tk)
             i = i + 1
          else
             return fail(ps, i, "syntax error, expected identifier")
@@ -3036,7 +3040,7 @@ do
             if not bt then
                return i
             end
-            table.insert(u.types, bt)
+            _tl_table.insert(u.types, bt)
          end
          bt = u
       end
@@ -3254,6 +3258,11 @@ do
                fail(ps, prev_i, "expected an expression")
                return i
             end
+
+            i, e1 = E(ps, i, e1, op.prec)
+            if not e1 then
+               return i
+            end
             e1 = { f = ps.filename, y = t1.y, x = t1.x, kind = "op", op = op, e1 = e1 }
          elseif ps.tokens[i].tk == "(" then
             i = i + 1
@@ -3316,7 +3325,7 @@ do
             elseif tkop.tk == "(" then
                local prev_tk = ps.tokens[i - 1]
                if tkop.y > prev_tk.y and ps.parse_lang ~= "lua" then
-                  table.insert(ps.tokens, i, { y = prev_tk.y, x = prev_tk.x + #prev_tk.tk, tk = ";", kind = ";" })
+                  _tl_table.insert(ps.tokens, i, { y = prev_tk.y, x = prev_tk.x + #prev_tk.tk, tk = ";", kind = ";" })
                   break
                end
 
@@ -3334,7 +3343,7 @@ do
 
                e1 = { f = ps.filename, y = args.y, x = args.x, kind = "op", op = op, e1 = e1, e2 = args }
 
-               table.insert(ps.required_modules, node_is_require_call_or_pcall(e1))
+               _tl_table.insert(ps.required_modules, node_is_require_call_or_pcall(e1))
             elseif tkop.tk == "[" then
                local op = new_operator(tkop, 2, "@index")
 
@@ -3374,10 +3383,10 @@ do
                   return i, failstore(ps, tkop, e1)
                end
 
-               table.insert(args, argument)
+               _tl_table.insert(args, argument)
                e1 = { f = ps.filename, y = args.y, x = args.x, kind = "op", op = op, e1 = e1, e2 = args }
 
-               table.insert(ps.required_modules, node_is_require_call_or_pcall(e1))
+               _tl_table.insert(ps.required_modules, node_is_require_call_or_pcall(e1))
             elseif tkop.tk == "as" or tkop.tk == "is" then
                local op = new_operator(tkop, 2, tkop.tk)
 
@@ -3531,7 +3540,7 @@ do
       i, node = parse_bracket_list(ps, i, node, "(", ")", "sep", parse_argument)
       local opts = false
       local min_arity = 0
-      for a, fnarg in ipairs(node) do
+      for a, fnarg in _tl_ipairs(node) do
          if fnarg.tk == "..." then
             if a ~= #node then
                fail(ps, i, "'...' can only be last argument")
@@ -3612,7 +3621,7 @@ do
       local t, list = new_tuple(ps, i)
       local n = #ars
       local min_arity = 0
-      for l, ar in ipairs(ars) do
+      for l, ar in _tl_ipairs(ars) do
          list[l] = ar.type
          if ar.is_va and l < n then
             fail(ps, ar.i, "'...' can only be last argument")
@@ -3680,7 +3689,7 @@ do
       local selfx, selfy = ps.tokens[i].x, ps.tokens[i].y
       i = parse_function_args_rets_body(ps, i, fn)
       if fn.is_method and fn.args then
-         table.insert(fn.args, 1, { f = ps.filename, x = selfx, y = selfy, tk = "self", kind = "identifier", is_self = true })
+         _tl_table.insert(fn.args, 1, { f = ps.filename, x = selfx, y = selfy, tk = "self", kind = "identifier", is_self = true })
          fn.min_arity = fn.min_arity + 1
       end
 
@@ -3713,7 +3722,7 @@ do
          return i
       end
       block.yend, block.xend = block.body.yend, block.body.xend
-      table.insert(node.if_blocks, block)
+      _tl_table.insert(node.if_blocks, block)
       return i, node
    end
 
@@ -3855,7 +3864,7 @@ do
       ["$EOF$"] = true,
    }
 
-   for k, v in pairs(stop_statement_list) do
+   for k, v in _tl_pairs(stop_statement_list) do
       stop_return_list[k] = v
    end
 
@@ -3895,7 +3904,7 @@ do
          if comments then
             field_comments[field_name] = { comments }
          end
-         table.insert(field_order, field_name)
+         _tl_table.insert(field_order, field_name)
          return true
       end
 
@@ -3911,9 +3920,9 @@ do
                   field_comments[field_name][idx] = {}
                end
             end
-            table.insert(field_comments[field_name], comments)
+            _tl_table.insert(field_comments[field_name], comments)
          elseif field_comments and field_comments[field_name] then
-            table.insert(field_comments[field_name], {})
+            _tl_table.insert(field_comments[field_name], {})
          end
       end
 
@@ -3925,7 +3934,7 @@ do
             store_comment_for_poly(p)
             return true
          elseif oldt.typename == "poly" then
-            table.insert(oldt.types, newt)
+            _tl_table.insert(oldt.types, newt)
             store_comment_for_poly(oldt)
             return true
          end
@@ -3958,7 +3967,7 @@ do
 
 
       if is_long_comment(last_comment) then
-         local _, newlines = string.gsub(last_comment.text, "\n", "")
+         local _, newlines = _tl_string.gsub(last_comment.text, "\n", "")
          local diff_y = token.y - last_comment.y - newlines
 
          if diff_y >= 0 and diff_y <= 1 then
@@ -3987,7 +3996,7 @@ do
       end
 
       local attached_comments =
-      table.move(token.comments, first_n, #token.comments, 1, {})
+      _tl_table.move(token.comments, first_n, #token.comments, 1, {})
 
       return attached_comments
    end
@@ -4150,7 +4159,7 @@ do
       for j = #def.interface_list, 1, -1 do
          local iface = def.interface_list[j]
          if iface.typename == "nominal" and #iface.names == 1 and iface.names[1] == "userdata" then
-            table.remove(def.interface_list, j)
+            _tl_table.remove(def.interface_list, j)
             if def.is_userdata then
                fail(ps, i, "duplicated 'userdata' declaration")
             end
@@ -4184,7 +4193,7 @@ do
                def.interface_list = {}
             end
             if atype then
-               table.insert(def.interface_list, 1, atype)
+               _tl_table.insert(def.interface_list, 1, atype)
             end
          else
             i, def.interface_list = parse_trying_list(ps, i, {}, parse_interface_name)
@@ -4380,7 +4389,7 @@ do
             end
             return i
          end
-         table.insert(asgn.exps, val)
+         _tl_table.insert(asgn.exps, val)
       until ps.tokens[i].tk ~= ","
       return i, asgn
    end
@@ -4691,10 +4700,10 @@ do
    }
 
    local function store_unattached_comments(node, token, item)
-      for _, tc in ipairs(token.comments) do
+      for _, tc in _tl_ipairs(token.comments) do
          local is_attached = false
          if item.comments then
-            for _, nc in ipairs(item.comments) do
+            for _, nc in _tl_ipairs(item.comments) do
                if tc == nc then
                   is_attached = true
                   break
@@ -4705,7 +4714,7 @@ do
             if not node.unattached_comments then
                node.unattached_comments = {}
             end
-            table.insert(node.unattached_comments, tc)
+            _tl_table.insert(node.unattached_comments, tc)
          else
             break
          end
@@ -4748,7 +4757,7 @@ do
             if toplevel and token.comments then
                store_unattached_comments(node, token, item)
             end
-            table.insert(node, item)
+            _tl_table.insert(node, item)
          elseif i > 1 then
 
             local lasty = ps.tokens[i - 1].y
@@ -4822,6 +4831,7 @@ end
 
 
 
+
 local function fields_of(t, meta)
    local i = 1
    local field_order, fields
@@ -4861,13 +4871,13 @@ end
 local function tl_debug_indent_push(mark, y, x, fmt, ...)
    if tl_debug_entry then
       if tl_debug_entry.y and (tl_debug_entry.y > tl_debug_y) then
-         io.stderr:write("\n")
+         _tl_io.stderr:write("\n")
          tl_debug_y = tl_debug_entry.y
       end
-      io.stderr:write(("   "):rep(tl_debug_indent) .. tl_debug_entry.mark .. " " ..
+      _tl_io.stderr:write(("   "):rep(tl_debug_indent) .. tl_debug_entry.mark .. " " ..
       tl_debug_loc(tl_debug_entry.y, tl_debug_entry.x) .. " " ..
       tl_debug_entry.msg .. "\n")
-      io.stderr:flush()
+      _tl_io.stderr:flush()
       tl_debug_entry = nil
       tl_debug_indent = tl_debug_indent + 1
    end
@@ -4886,17 +4896,17 @@ local function tl_debug_indent_pop(mark, single, y, x, fmt, ...)
          msg = fmt:format(...)
       end
       if y and (y > tl_debug_y) then
-         io.stderr:write("\n")
+         _tl_io.stderr:write("\n")
          tl_debug_y = y
       end
-      io.stderr:write(("   "):rep(tl_debug_indent) .. single .. " " .. tl_debug_loc(y, x) .. " " .. msg .. "\n")
-      io.stderr:flush()
+      _tl_io.stderr:write(("   "):rep(tl_debug_indent) .. single .. " " .. tl_debug_loc(y, x) .. " " .. msg .. "\n")
+      _tl_io.stderr:flush()
       tl_debug_entry = nil
    else
       tl_debug_indent = tl_debug_indent - 1
       if fmt then
-         io.stderr:write(("   "):rep(tl_debug_indent) .. mark .. " " .. fmt:format(...) .. "\n")
-         io.stderr:flush()
+         _tl_io.stderr:write(("   "):rep(tl_debug_indent) .. mark .. " " .. fmt:format(...) .. "\n")
+         _tl_io.stderr:flush()
       end
    end
 end
@@ -4905,7 +4915,7 @@ local recurse_type
 
 local function aggregate_type_walker(s, ast, visit)
    local xs = {}
-   for i, child in ipairs(ast.types) do
+   for i, child in _tl_ipairs(ast.types) do
       xs[i] = recurse_type(s, child, visit)
    end
    return xs
@@ -4914,21 +4924,21 @@ end
 local function record_like_type_walker(s, ast, visit)
    local xs = {}
    if ast.interface_list then
-      for _, child in ipairs(ast.interface_list) do
-         table.insert(xs, recurse_type(s, child, visit))
+      for _, child in _tl_ipairs(ast.interface_list) do
+         _tl_table.insert(xs, recurse_type(s, child, visit))
       end
    end
    if ast.elements then
-      table.insert(xs, recurse_type(s, ast.elements, visit))
+      _tl_table.insert(xs, recurse_type(s, ast.elements, visit))
    end
    if ast.fields then
       for _, child in fields_of(ast) do
-         table.insert(xs, recurse_type(s, child, visit))
+         _tl_table.insert(xs, recurse_type(s, child, visit))
       end
    end
    if ast.meta_fields then
       for _, child in fields_of(ast, "meta") do
-         table.insert(xs, recurse_type(s, child, visit))
+         _tl_table.insert(xs, recurse_type(s, child, visit))
       end
    end
    return xs
@@ -4959,15 +4969,15 @@ local type_walkers = {
 
    ["generic"] = function(s, ast, visit)
       local xs = {}
-      for _, child in ipairs(ast.typeargs) do
-         table.insert(xs, recurse_type(s, child, visit))
+      for _, child in _tl_ipairs(ast.typeargs) do
+         _tl_table.insert(xs, recurse_type(s, child, visit))
       end
-      table.insert(xs, recurse_type(s, ast.t, visit))
+      _tl_table.insert(xs, recurse_type(s, ast.t, visit))
       return xs
    end,
    ["tuple"] = function(s, ast, visit)
       local xs = {}
-      for i, child in ipairs(ast.tuple) do
+      for i, child in _tl_ipairs(ast.tuple) do
          xs[i] = recurse_type(s, child, visit)
       end
       return xs
@@ -4986,13 +4996,13 @@ local type_walkers = {
    ["function"] = function(s, ast, visit)
       local xs = {}
       if ast.args then
-         for _, child in ipairs(ast.args.tuple) do
-            table.insert(xs, recurse_type(s, child, visit))
+         for _, child in _tl_ipairs(ast.args.tuple) do
+            _tl_table.insert(xs, recurse_type(s, child, visit))
          end
       end
       if ast.rets then
-         for _, child in ipairs(ast.rets.tuple) do
-            table.insert(xs, recurse_type(s, child, visit))
+         for _, child in _tl_ipairs(ast.rets.tuple) do
+            _tl_table.insert(xs, recurse_type(s, child, visit))
          end
       end
       return xs
@@ -5000,8 +5010,8 @@ local type_walkers = {
    ["nominal"] = function(s, ast, visit)
       local xs = {}
       if ast.typevals then
-         for _, child in ipairs(ast.typevals) do
-            table.insert(xs, recurse_type(s, child, visit))
+         for _, child in _tl_ipairs(ast.typevals) do
+            _tl_table.insert(xs, recurse_type(s, child, visit))
          end
       end
       return xs
@@ -5030,6 +5040,9 @@ local type_walkers = {
 }
 
 recurse_type = function(s, ast, visit)
+   if visit.skip then
+      return
+   end
    local kind = ast.typename
 
    if TL_DEBUG then
@@ -5047,7 +5060,7 @@ recurse_type = function(s, ast, visit)
 
    local xs
    local walker = type_walkers[ast.typename]
-   if not (type(walker) == "boolean") then
+   if not (_tl_type(walker) == "boolean") then
       xs = walker(s, ast, visit)
    end
 
@@ -5070,7 +5083,7 @@ end
 
 local function recurse_typeargs(s, ast, visit_type)
    if ast.typeargs then
-      for _, typearg in ipairs(ast.typeargs) do
+      for _, typearg in _tl_ipairs(ast.typeargs) do
          recurse_type(s, typearg, visit_type)
       end
    end
@@ -5119,7 +5132,7 @@ local function recurse_node(s, root,
    local recurse
 
    local function walk_children(ast, xs)
-      for i, child in ipairs(ast) do
+      for i, child in _tl_ipairs(ast) do
          xs[i] = recurse(child)
       end
    end
@@ -5198,8 +5211,8 @@ local function recurse_node(s, root,
       end,
 
       ["if"] = function(ast, xs)
-         for _, e in ipairs(ast.if_blocks) do
-            table.insert(xs, recurse(e))
+         for _, e in _tl_ipairs(ast.if_blocks) do
+            _tl_table.insert(xs, recurse(e))
          end
       end,
 
@@ -5304,7 +5317,7 @@ local function recurse_node(s, root,
 
    recurse = function(ast)
       local xs = {}
-      local kind = assert(ast.kind)
+      local kind = _tl_assert(ast.kind)
       local kprint
 
       local cbs = visit_node.cbs
@@ -5329,7 +5342,7 @@ local function recurse_node(s, root,
       if fn then
          fn(ast, xs)
       else
-         assert(no_recurse_node[kind])
+         _tl_assert(no_recurse_node[kind])
       end
 
       local ret
@@ -5447,7 +5460,7 @@ function tl.generate(ast, gen_target, opts)
             indent = indent + 1
          end
       else
-         table.insert(save_indent, indent)
+         _tl_table.insert(save_indent, indent)
          indent = 0
       end
    end
@@ -5456,7 +5469,7 @@ function tl.generate(ast, gen_target, opts)
       if child.y ~= node.y then
          indent = indent - 1
       else
-         indent = table.remove(save_indent)
+         indent = _tl_table.remove(save_indent)
       end
    end
 
@@ -5466,8 +5479,8 @@ function tl.generate(ast, gen_target, opts)
    end
 
    local function add_string(out, s)
-      table.insert(out, s)
-      if string.find(s, "\n", 1, true) then
+      _tl_table.insert(out, s)
+      if _tl_string.find(s, "\n", 1, true) then
          for _nl in s:gmatch("\n") do
             out.h = out.h + 1
          end
@@ -5486,29 +5499,37 @@ function tl.generate(ast, gen_target, opts)
       if child.y > out.y + out.h and opts.preserve_newlines then
          local delta = child.y - (out.y + out.h)
          out.h = out.h + delta
-         table.insert(out, ("\n"):rep(delta))
+         _tl_table.insert(out, ("\n"):rep(delta))
       else
          if space then
             if space ~= "" then
-               table.insert(out, space)
+               _tl_table.insert(out, space)
             end
             current_indent = nil
          end
       end
       if current_indent and opts.preserve_indent then
-         table.insert(out, ("   "):rep(current_indent))
+         _tl_table.insert(out, ("   "):rep(current_indent))
       end
-      table.insert(out, child)
+      _tl_table.insert(out, child)
       out.h = out.h + child.h
    end
 
    local function concat_output(out)
-      for i, s in ipairs(out) do
+      for i, s in _tl_ipairs(out) do
          if type(s) == "table" then
             out[i] = concat_output(s)
          end
       end
-      return table.concat(out)
+      return _tl_table.concat(out)
+   end
+
+   local function first_fragment(out)
+      local fragment = out[1]
+      while type(fragment) == "table" do
+         fragment = (fragment)[1]
+      end
+      return fragment
    end
 
    local function print_record_def(typ)
@@ -5522,21 +5543,21 @@ function tl.generate(ast, gen_target, opts)
             end
             if def.typename == "record" then
                if i > 0 then
-                  table.insert(out, ",")
+                  _tl_table.insert(out, ",")
                end
                i = i + 1
-               table.insert(out, " ")
-               table.insert(out, fname)
-               table.insert(out, " = ")
-               table.insert(out, print_record_def(def))
+               _tl_table.insert(out, " ")
+               _tl_table.insert(out, fname)
+               _tl_table.insert(out, " = ")
+               _tl_table.insert(out, print_record_def(def))
             end
          end
       end
       if i > 0 then
-         table.insert(out, " ")
+         _tl_table.insert(out, " ")
       end
-      table.insert(out, "}")
-      return table.concat(out)
+      _tl_table.insert(out, "}")
+      return _tl_table.concat(out)
    end
 
    local visit_node = {}
@@ -5549,7 +5570,7 @@ function tl.generate(ast, gen_target, opts)
 
    local function emit_exactly(_, node, _children)
       local out = { y = node.y, h = 0 }
-      add_string(out, node.tk)
+      add_string(out, node.compat_alias or node.tk)
       return out
    end
 
@@ -5573,15 +5594,15 @@ function tl.generate(ast, gen_target, opts)
             local out
             if opts.preserve_hashbang and node.hashbang then
                out = { y = 1, h = 0 }
-               table.insert(out, node.hashbang)
+               _tl_table.insert(out, node.hashbang)
             else
                out = { y = node.y, h = 0 }
             end
             local space
-            for i, child in ipairs(children) do
+            for i, child in _tl_ipairs(children) do
                add_child(out, child, space, indent)
                if node[i].semicolon then
-                  table.insert(out, ";")
+                  _tl_table.insert(out, ";")
                   space = " "
                else
                   space = "; "
@@ -5593,8 +5614,8 @@ function tl.generate(ast, gen_target, opts)
       ["local_declaration"] = {
          after = function(_, node, children)
             local out = { y = node.y, h = 0 }
-            table.insert(out, "local ")
-            for i, var in ipairs(node.vars) do
+            _tl_table.insert(out, "local ")
+            for i, var in _tl_ipairs(node.vars) do
                if i > 1 then
                   add_string(out, ", ")
                end
@@ -5610,7 +5631,7 @@ function tl.generate(ast, gen_target, opts)
                end
             end
             if children[3] then
-               table.insert(out, " =")
+               _tl_table.insert(out, " =")
                add_child(out, children[3], " ")
             end
             return out
@@ -5620,9 +5641,9 @@ function tl.generate(ast, gen_target, opts)
          after = function(_, node, children)
             local out = { y = node.y, h = 0 }
             if not node.var.elide_type then
-               table.insert(out, "local")
+               _tl_table.insert(out, "local")
                add_child(out, children[1], " ")
-               table.insert(out, " =")
+               _tl_table.insert(out, " =")
                add_child(out, children[2], " ")
             end
             return out
@@ -5633,7 +5654,7 @@ function tl.generate(ast, gen_target, opts)
             local out = { y = node.y, h = 0 }
             if children[2] then
                add_child(out, children[1])
-               table.insert(out, " =")
+               _tl_table.insert(out, " =")
                add_child(out, children[2], " ")
             end
             return out
@@ -5644,7 +5665,7 @@ function tl.generate(ast, gen_target, opts)
             local out = { y = node.y, h = 0 }
             if children[3] then
                add_child(out, children[1])
-               table.insert(out, " =")
+               _tl_table.insert(out, " =")
                add_child(out, children[3], " ")
             end
             return out
@@ -5654,7 +5675,7 @@ function tl.generate(ast, gen_target, opts)
          after = function(_, node, children)
             local out = { y = node.y, h = 0 }
             add_child(out, children[1])
-            table.insert(out, " =")
+            _tl_table.insert(out, " =")
             add_child(out, children[3], " ")
             return out
          end,
@@ -5662,7 +5683,7 @@ function tl.generate(ast, gen_target, opts)
       ["if"] = {
          after = function(_, node, children)
             local out = { y = node.y, h = 0 }
-            for i, child in ipairs(children) do
+            for i, child in _tl_ipairs(children) do
                add_child(out, child, i > 1 and " ", child.y ~= node.y and indent)
             end
             add_child(out, { y = node.yend, h = 0, [1] = "end" }, " ", indent)
@@ -5674,15 +5695,15 @@ function tl.generate(ast, gen_target, opts)
          after = function(_, node, children)
             local out = { y = node.y, h = 0 }
             if node.if_block_n == 1 then
-               table.insert(out, "if")
+               _tl_table.insert(out, "if")
             elseif not node.exp then
-               table.insert(out, "else")
+               _tl_table.insert(out, "else")
             else
-               table.insert(out, "elseif")
+               _tl_table.insert(out, "elseif")
             end
             if node.exp then
                add_child(out, children[1], " ")
-               table.insert(out, " then")
+               _tl_table.insert(out, " then")
             end
             add_child(out, children[2], " ")
             decrement_indent(node, node.body)
@@ -5693,9 +5714,9 @@ function tl.generate(ast, gen_target, opts)
          before = increment_indent,
          after = function(_, node, children)
             local out = { y = node.y, h = 0 }
-            table.insert(out, "while")
+            _tl_table.insert(out, "while")
             add_child(out, children[1], " ")
-            table.insert(out, " do")
+            _tl_table.insert(out, " do")
             add_child(out, children[2], " ")
             decrement_indent(node, node.body)
             add_child(out, { y = node.yend, h = 0, [1] = "end" }, " ", indent)
@@ -5706,7 +5727,7 @@ function tl.generate(ast, gen_target, opts)
          before = increment_indent,
          after = function(_, node, children)
             local out = { y = node.y, h = 0 }
-            table.insert(out, "repeat")
+            _tl_table.insert(out, "repeat")
             add_child(out, children[1], " ")
             decrement_indent(node, node.body)
             add_child(out, { y = node.yend, h = 0, [1] = "until " }, " ", indent)
@@ -5718,7 +5739,7 @@ function tl.generate(ast, gen_target, opts)
          before = increment_indent,
          after = function(_, node, children)
             local out = { y = node.y, h = 0 }
-            table.insert(out, "do")
+            _tl_table.insert(out, "do")
             add_child(out, children[1], " ")
             decrement_indent(node, node.body)
             add_child(out, { y = node.yend, h = 0, [1] = "end" }, " ", indent)
@@ -5729,11 +5750,11 @@ function tl.generate(ast, gen_target, opts)
          before = increment_indent,
          after = function(_, node, children)
             local out = { y = node.y, h = 0 }
-            table.insert(out, "for")
+            _tl_table.insert(out, "for")
             add_child(out, children[1], " ")
-            table.insert(out, " in")
+            _tl_table.insert(out, " in")
             add_child(out, children[2], " ")
-            table.insert(out, " do")
+            _tl_table.insert(out, " do")
             add_child(out, children[3], " ")
             decrement_indent(node, node.body)
             add_child(out, { y = node.yend, h = 0, [1] = "end" }, " ", indent)
@@ -5744,17 +5765,17 @@ function tl.generate(ast, gen_target, opts)
          before = increment_indent,
          after = function(_, node, children)
             local out = { y = node.y, h = 0 }
-            table.insert(out, "for")
+            _tl_table.insert(out, "for")
             add_child(out, children[1], " ")
-            table.insert(out, " =")
+            _tl_table.insert(out, " =")
             add_child(out, children[2], " ")
-            table.insert(out, ",")
+            _tl_table.insert(out, ",")
             add_child(out, children[3], " ")
             if children[4] then
-               table.insert(out, ",")
+               _tl_table.insert(out, ",")
                add_child(out, children[4], " ")
             end
-            table.insert(out, " do")
+            _tl_table.insert(out, " do")
             add_child(out, children[5], " ")
             decrement_indent(node, node.body)
             add_child(out, { y = node.yend, h = 0, [1] = "end" }, " ", indent)
@@ -5764,7 +5785,7 @@ function tl.generate(ast, gen_target, opts)
       ["return"] = {
          after = function(_, node, children)
             local out = { y = node.y, h = 0 }
-            table.insert(out, "return")
+            _tl_table.insert(out, "return")
             if #children[1] > 0 then
                add_child(out, children[1], " ")
             end
@@ -5774,7 +5795,7 @@ function tl.generate(ast, gen_target, opts)
       ["break"] = {
          after = function(_, node, _children)
             local out = { y = node.y, h = 0 }
-            table.insert(out, "break")
+            _tl_table.insert(out, "break")
             return out
          end,
       },
@@ -5782,9 +5803,9 @@ function tl.generate(ast, gen_target, opts)
          after = function(_, node, children)
             local out = { y = node.y, h = 0 }
             local space
-            for i, child in ipairs(children) do
+            for i, child in _tl_ipairs(children) do
                if i > 1 then
-                  table.insert(out, ",")
+                  _tl_table.insert(out, ",")
                   space = " "
                end
                add_child(out, child, space, child.y ~= node.y and indent)
@@ -5797,15 +5818,15 @@ function tl.generate(ast, gen_target, opts)
          after = function(_, node, children)
             local out = { y = node.y, h = 0 }
             if #children == 0 then
-               table.insert(out, "{}")
+               _tl_table.insert(out, "{}")
                return out
             end
-            table.insert(out, "{")
+            _tl_table.insert(out, "{")
             local n = #children
-            for i, child in ipairs(children) do
+            for i, child in _tl_ipairs(children) do
                add_child(out, child, " ", child.y ~= node.y and indent)
                if i < n or node.yend ~= node.y then
-                  table.insert(out, ",")
+                  _tl_table.insert(out, ",")
                end
             end
             decrement_indent(node, node[1])
@@ -5820,15 +5841,15 @@ function tl.generate(ast, gen_target, opts)
                if node.key_parsed == "short" then
                   children[1][1] = children[1][1]:sub(2, -2)
                   add_child(out, children[1])
-                  table.insert(out, " = ")
+                  _tl_table.insert(out, " = ")
                else
-                  table.insert(out, "[")
+                  _tl_table.insert(out, "[")
                   if node.key_parsed == "long" and node.key.is_longstring then
-                     table.insert(children[1], 1, " ")
-                     table.insert(children[1], " ")
+                     _tl_table.insert(children[1], 1, " ")
+                     _tl_table.insert(children[1], " ")
                   end
                   add_child(out, children[1])
-                  table.insert(out, "] = ")
+                  _tl_table.insert(out, "] = ")
                end
             end
             add_child(out, children[2])
@@ -5845,11 +5866,11 @@ function tl.generate(ast, gen_target, opts)
          before = increment_indent,
          after = function(_, node, children)
             local out = { y = node.y, h = 0 }
-            table.insert(out, "local function")
+            _tl_table.insert(out, "local function")
             add_child(out, children[1], " ")
-            table.insert(out, "(")
+            _tl_table.insert(out, "(")
             add_child(out, children[2])
-            table.insert(out, ")")
+            _tl_table.insert(out, ")")
             add_child(out, children[4], " ")
             decrement_indent(node, node.body)
             add_child(out, { y = node.yend, h = 0, [1] = "end" }, " ", indent)
@@ -5860,11 +5881,11 @@ function tl.generate(ast, gen_target, opts)
          before = increment_indent,
          after = function(_, node, children)
             local out = { y = node.y, h = 0 }
-            table.insert(out, "function")
+            _tl_table.insert(out, "function")
             add_child(out, children[1], " ")
-            table.insert(out, "(")
+            _tl_table.insert(out, "(")
             add_child(out, children[2])
-            table.insert(out, ")")
+            _tl_table.insert(out, ")")
             add_child(out, children[4], " ")
             decrement_indent(node, node.body)
             add_child(out, { y = node.yend, h = 0, [1] = "end" }, " ", indent)
@@ -5875,23 +5896,23 @@ function tl.generate(ast, gen_target, opts)
          before = increment_indent,
          after = function(_, node, children)
             local out = { y = node.y, h = 0 }
-            table.insert(out, "function")
+            _tl_table.insert(out, "function")
             add_child(out, children[1], " ")
-            table.insert(out, node.is_method and ":" or ".")
+            _tl_table.insert(out, node.is_method and ":" or ".")
             add_child(out, children[2])
-            table.insert(out, "(")
+            _tl_table.insert(out, "(")
             if node.is_method then
 
-               table.remove(children[3], 1)
+               _tl_table.remove(children[3], 1)
                if children[3][1] == "," then
-                  table.remove(children[3], 1)
+                  _tl_table.remove(children[3], 1)
                   if children[3][1] == " " then
-                     table.remove(children[3], 1)
+                     _tl_table.remove(children[3], 1)
                   end
                end
             end
             add_child(out, children[3])
-            table.insert(out, ")")
+            _tl_table.insert(out, ")")
             add_child(out, children[5], " ")
             decrement_indent(node, node.body)
             add_child(out, { y = node.yend, h = 0, [1] = "end" }, " ", indent)
@@ -5902,9 +5923,9 @@ function tl.generate(ast, gen_target, opts)
          before = increment_indent,
          after = function(_, node, children)
             local out = { y = node.y, h = 0 }
-            table.insert(out, "function(")
+            _tl_table.insert(out, "function(")
             add_child(out, children[1])
-            table.insert(out, ")")
+            _tl_table.insert(out, ")")
             add_child(out, children[3], " ")
             decrement_indent(node, node.body)
             add_child(out, { y = node.yend, h = 0, [1] = "end" }, " ", indent)
@@ -5914,9 +5935,9 @@ function tl.generate(ast, gen_target, opts)
       ["paren"] = {
          after = function(_, node, children)
             local out = { y = node.y, h = 0 }
-            table.insert(out, "(")
+            _tl_table.insert(out, "(")
             add_child(out, children[1], "", indent)
-            table.insert(out, ")")
+            _tl_table.insert(out, ")")
             return out
          end,
       },
@@ -5925,53 +5946,63 @@ function tl.generate(ast, gen_target, opts)
             local out = { y = node.y, h = 0 }
             if node.op.op == "@funcall" then
                add_child(out, children[1], "", indent)
-               table.insert(out, "(")
+               _tl_table.insert(out, "(")
                add_child(out, children[3], "", indent)
-               table.insert(out, ")")
+               _tl_table.insert(out, ")")
             elseif node.op.op == "@index" then
                add_child(out, children[1], "", indent)
-               table.insert(out, "[")
+               _tl_table.insert(out, "[")
                if starts_with_longstring(node.e2) then
-                  table.insert(children[3], 1, " ")
-                  table.insert(children[3], " ")
+                  _tl_table.insert(children[3], 1, " ")
+                  _tl_table.insert(children[3], " ")
                end
                add_child(out, children[3], "", indent)
-               table.insert(out, "]")
+               _tl_table.insert(out, "]")
             elseif node.op.op == "as" then
                add_child(out, children[1], "", indent)
             elseif node.op.op == "is" then
-               if node.e2.casttype.typename == "integer" then
-                  table.insert(out, "math.type(")
+
+               local runtime_type = node.runtime_type or node.e2.casttype.typename
+               if runtime_type == "integer" then
+                  _tl_table.insert(out, (node.compat_alias or "math.type") .. "(")
                   add_child(out, children[1], "", indent)
-                  table.insert(out, ") == \"integer\"")
-               elseif node.e2.casttype.typename == "nil" then
+                  _tl_table.insert(out, node.compat_alias and gen_target == "5.1" and ")" or ") == \"integer\"")
+               elseif runtime_type == "nil" then
                   add_child(out, children[1], "", indent)
-                  table.insert(out, " == nil")
+                  _tl_table.insert(out, " == nil")
                else
-                  table.insert(out, "type(")
+                  _tl_table.insert(out, (node.compat_alias or "type") .. "(")
                   add_child(out, children[1], "", indent)
-                  table.insert(out, ") == \"")
-                  add_child(out, children[3], "", indent)
-                  table.insert(out, "\"")
+                  _tl_table.insert(out, ") == \"")
+                  if node.runtime_type then
+                     _tl_table.insert(out, node.runtime_type)
+                  else
+                     add_child(out, children[3], "", indent)
+                  end
+                  _tl_table.insert(out, "\"")
                end
             elseif spaced_op[node.op.arity][node.op.op] or tight_op[node.op.arity][node.op.op] then
                local space = spaced_op[node.op.arity][node.op.op] and " " or ""
                if children[2] and node.op.prec > tonumber(children[2]) then
-                  table.insert(children[1], 1, "(")
-                  table.insert(children[1], ")")
+                  _tl_table.insert(children[1], 1, "(")
+                  _tl_table.insert(children[1], ")")
                end
                if node.op.arity == 1 then
-                  table.insert(out, node.op.op)
+
+                  if node.op.op == "-" and first_fragment(children[1]) == "-" then
+                     space = " "
+                  end
+                  _tl_table.insert(out, node.op.op)
                   add_child(out, children[1], space, indent)
                elseif node.op.arity == 2 then
                   add_child(out, children[1], "", indent)
                   if space == " " then
-                     table.insert(out, " ")
+                     _tl_table.insert(out, " ")
                   end
-                  table.insert(out, node.op.op)
+                  _tl_table.insert(out, node.op.op)
                   if children[4] and node.op.prec > tonumber(children[4]) then
-                     table.insert(children[3], 1, "(")
-                     table.insert(children[3], ")")
+                     _tl_table.insert(children[3], 1, "(")
+                     _tl_table.insert(children[3], ")")
                   end
                   add_child(out, children[3], space, indent)
                end
@@ -5988,11 +6019,11 @@ function tl.generate(ast, gen_target, opts)
             if nt.typename == "typedecl" then
                local def = nt.def
                if def.fields then
-                  table.insert(out, print_record_def(def))
+                  _tl_table.insert(out, print_record_def(def))
                elseif def.typename == "nominal" then
-                  table.insert(out, table.concat(def.names, "."))
+                  _tl_table.insert(out, _tl_table.concat(def.names, "."))
                else
-                  table.insert(out, "{}")
+                  _tl_table.insert(out, "{}")
                end
             end
             return out
@@ -6001,17 +6032,17 @@ function tl.generate(ast, gen_target, opts)
       ["goto"] = {
          after = function(_, node, _children)
             local out = { y = node.y, h = 0 }
-            table.insert(out, "goto ")
-            table.insert(out, node.label)
+            _tl_table.insert(out, "goto ")
+            _tl_table.insert(out, node.label)
             return out
          end,
       },
       ["label"] = {
          after = function(_, node, _children)
             local out = { y = node.y, h = 0 }
-            table.insert(out, "::")
-            table.insert(out, node.label)
-            table.insert(out, "::")
+            _tl_table.insert(out, "::")
+            _tl_table.insert(out, node.label)
+            _tl_table.insert(out, "::")
             return out
          end,
       },
@@ -6037,24 +6068,24 @@ function tl.generate(ast, gen_target, opts)
                if not slashpos then break end
                local nextc = str:sub(slashpos + 1, slashpos + 1)
                if nextc == "z" then
-                  table.insert(replaced, str:sub(currstrstart, slashpos - 1))
+                  _tl_table.insert(replaced, str:sub(currstrstart, slashpos - 1))
                   local wsend = str:find("%S", slashpos + 2)
                   currstrstart = wsend
                   i = currstrstart
                elseif nextc == "x" then
-                  table.insert(replaced, str:sub(currstrstart, slashpos - 1))
+                  _tl_table.insert(replaced, str:sub(currstrstart, slashpos - 1))
                   local digits = str:sub(slashpos + 2, slashpos + 3)
                   local byte = tonumber(digits, 16)
-                  table.insert(replaced, string.format("\\%03d", byte))
+                  _tl_table.insert(replaced, _tl_string.format("\\%03d", byte))
                   currstrstart = slashpos + 4
                   i = currstrstart
                elseif nextc == "u" then
-                  table.insert(replaced, str:sub(currstrstart, slashpos - 1))
+                  _tl_table.insert(replaced, str:sub(currstrstart, slashpos - 1))
                   local _, e, hex_digits = str:find("{(.-)}", slashpos + 2)
                   local codepoint = tonumber(hex_digits, 16)
-                  local sequence = utf8.char(codepoint)
-                  table.insert(replaced, (sequence:gsub(".", function(c)
-                     return ("\\%03d"):format(string.byte(c))
+                  local sequence = _tl_utf8.char(codepoint)
+                  _tl_table.insert(replaced, (sequence:gsub(".", function(c)
+                     return ("\\%03d"):format(_tl_string.byte(c))
                   end)))
                   currstrstart = e + 1
                   i = currstrstart
@@ -6063,11 +6094,11 @@ function tl.generate(ast, gen_target, opts)
                end
             end
             if currstrstart <= #str then
-               table.insert(replaced, str:sub(currstrstart))
+               _tl_table.insert(replaced, str:sub(currstrstart))
             end
 
             local h = 0
-            local finalstr = table.concat(replaced)
+            local finalstr = _tl_table.concat(replaced)
             for _ in finalstr:gmatch("\n") do
                h = h + 1
             end
@@ -6103,7 +6134,7 @@ function tl.generate(ast, gen_target, opts)
          if r.fields and r.is_userdata then
             lua_type = "userdata"
          end
-         table.insert(out, lua_type)
+         _tl_table.insert(out, lua_type)
          return out
       end,
    }
@@ -6204,10 +6235,10 @@ local skip_types = {
 
 local function sorted_keys(m)
    local keys = {}
-   for k, _ in pairs(m) do
-      table.insert(keys, k)
+   for k, _ in _tl_pairs(m) do
+      _tl_table.insert(keys, k)
    end
-   table.sort(keys)
+   _tl_table.sort(keys)
    return keys
 end
 
@@ -6232,14 +6263,14 @@ function tl.new_type_reporter()
    }, { __index = TypeReporter })
 
    local names = {}
-   for name, _ in pairs(simple_types) do
-      table.insert(names, name)
+   for name, _ in _tl_pairs(simple_types) do
+      _tl_table.insert(names, name)
    end
-   table.sort(names)
+   _tl_table.sort(names)
 
-   for _, name in ipairs(names) do
+   for _, name in _tl_ipairs(names) do
       local ti = {
-         t = assert(typename_to_typecode[name]),
+         t = _tl_assert(typename_to_typecode[name]),
          str = name,
       }
       local n = self.next_num
@@ -6253,13 +6284,13 @@ end
 
 function TypeReporter:store_function(ti, rt)
    local args = {}
-   for _, fnarg in ipairs(rt.args.tuple) do
-      table.insert(args, mark_array({ self:get_typenum(fnarg), nil }))
+   for _, fnarg in _tl_ipairs(rt.args.tuple) do
+      _tl_table.insert(args, mark_array({ self:get_typenum(fnarg), nil }))
    end
    ti.args = mark_array(args)
    local rets = {}
-   for _, fnarg in ipairs(rt.rets.tuple) do
-      table.insert(rets, mark_array({ self:get_typenum(fnarg), nil }))
+   for _, fnarg in _tl_ipairs(rt.rets.tuple) do
+      _tl_table.insert(rets, mark_array({ self:get_typenum(fnarg), nil }))
    end
    ti.rets = mark_array(rets)
    ti.vararg = not not rt.args.is_va
@@ -6273,7 +6304,7 @@ function TypeReporter:get_typenum(t)
       return n
    end
 
-   assert(t.typeid)
+   _tl_assert(t.typeid)
 
    n = self.typeid_to_num[t.typeid]
    if n then
@@ -6297,18 +6328,18 @@ function TypeReporter:get_typenum(t)
    local typeargs
    if rt.typename == "generic" then
       typeargs = mark_array({})
-      for _, typearg in ipairs(rt.typeargs) do
+      for _, typearg in _tl_ipairs(rt.typeargs) do
          local tn
          if typearg.constraint then
             tn = self:get_typenum(typearg.constraint)
          end
-         table.insert(typeargs, mark_array({ typearg.typearg, tn }))
+         _tl_table.insert(typeargs, mark_array({ typearg.typearg, tn }))
       end
       rt = rt.t
    end
 
    local ti = {
-      t = assert(typename_to_typecode[rt.typename]),
+      t = _tl_assert(typename_to_typecode[rt.typename]),
       str = show_type(t, true),
       file = t.f,
       y = t.y,
@@ -6327,12 +6358,12 @@ function TypeReporter:get_typenum(t)
          rt = t
       end
    end
-   assert(not (rt.typename == "typedecl"))
+   _tl_assert(not (rt.typename == "typedecl"))
 
    if rt.fields then
 
       local r = {}
-      for _, k in ipairs(rt.field_order) do
+      for _, k in _tl_ipairs(rt.field_order) do
          local v = rt.fields[k]
          r[k] = self:get_typenum(v)
       end
@@ -6340,7 +6371,7 @@ function TypeReporter:get_typenum(t)
       if rt.meta_fields then
 
          local m = {}
-         for _, k in ipairs(rt.meta_field_order) do
+         for _, k in _tl_ipairs(rt.meta_field_order) do
             local v = rt.meta_fields[k]
             m[k] = self:get_typenum(v)
          end
@@ -6361,8 +6392,8 @@ function TypeReporter:get_typenum(t)
       self:store_function(ti, rt)
    elseif rt.types then
       local tis = {}
-      for _, pt in ipairs(rt.types) do
-         table.insert(tis, self:get_typenum(pt))
+      for _, pt in _tl_ipairs(rt.types) do
+         _tl_table.insert(tis, self:get_typenum(pt))
       end
       ti.types = mark_array(tis)
    end
@@ -6373,7 +6404,7 @@ end
 function TypeReporter:add_field(rtype, fname, ftype)
    local n = self:get_typenum(rtype)
    local ti = self.tr.types[n]
-   assert(ti.fields)
+   _tl_assert(ti.fields)
    ti.fields[fname] = self:get_typenum(ftype)
 end
 
@@ -6466,7 +6497,7 @@ function TypeReporter:get_collector(filename)
          symbol_list_n = symbol_list_n - 1
       else
          symbol_list_n = symbol_list_n + 1
-         symbol_list[symbol_list_n] = { y = assert(node.yend), x = assert(node.xend), name = "@}" }
+         symbol_list[symbol_list_n] = { y = _tl_assert(node.yend), x = _tl_assert(node.xend), name = "@}" }
       end
    end
 
@@ -6487,7 +6518,7 @@ function TypeReporter:store_result(collector, globals)
       local p = 0
       local n_stack, p_stack = {}, {}
       local level = 0
-      for i, s in ipairs(symbol_list) do
+      for i, s in _tl_ipairs(symbol_list) do
          if s.typ then
             n = n + 1
          elseif s.name == "@{" then
@@ -6513,7 +6544,7 @@ function TypeReporter:store_result(collector, globals)
       local stack = {}
       local level = 0
       local i = 0
-      for _, s in ipairs(symbol_list) do
+      for _, s in _tl_ipairs(symbol_list) do
          if not s.skip then
             i = i + 1
             local id
@@ -6530,13 +6561,13 @@ function TypeReporter:store_result(collector, globals)
                id = other - 1
             end
             local sym = mark_array({ s.y, s.x, s.name, id })
-            table.insert(symbols, sym)
+            _tl_table.insert(symbols, sym)
          end
       end
    end
 
    local gkeys = sorted_keys(globals)
-   for _, name in ipairs(gkeys) do
+   for _, name in _tl_ipairs(gkeys) do
       if name:sub(1, 1) ~= "@" then
          local var = globals[name]
          tr.globals[name] = self:get_typenum(var.t)
@@ -6643,22 +6674,22 @@ end
 local function Err_at(w, msg)
    return {
       msg = msg,
-      x = assert(w.x),
-      y = assert(w.y),
-      filename = assert(w.f),
+      x = _tl_assert(w.x),
+      y = _tl_assert(w.y),
+      filename = _tl_assert(w.f),
    }
 end
 
 local function insert_error(self, y, x, f, err)
-   err.y = assert(y)
-   err.x = assert(x)
-   err.filename = assert(f)
+   err.y = _tl_assert(y)
+   err.x = _tl_assert(x)
+   err.filename = _tl_assert(f)
 
    if TL_DEBUG then
-      io.stderr:write("ERROR:" .. err.y .. ":" .. err.x .. ": " .. err.msg .. "\n")
+      _tl_io.stderr:write("ERROR:" .. err.y .. ":" .. err.x .. ": " .. err.msg .. "\n")
    end
 
-   table.insert(self.errors, err)
+   _tl_table.insert(self.errors, err)
 end
 
 function Errors:add(w, msg, ...)
@@ -6680,7 +6711,7 @@ function Errors:get_context(ctx, name)
       return ""
    end
    local ec = (ctx.kind ~= nil) and ctx.expected_context
-   local cn = (type(ctx) == "string") and ctx or
+   local cn = (_tl_type(ctx) == "string") and ctx or
    (ctx.kind ~= nil) and context_name[ec and ec.kind or ctx.kind]
    return (cn and cn .. ": " or "") .. (ec and ec.name and ec.name .. ": " or "") .. (name and name .. ": " or "")
 end
@@ -6697,18 +6728,18 @@ end
 
 
 function Errors:collect(errs)
-   for _, e in ipairs(errs) do
+   for _, e in _tl_ipairs(errs) do
       insert_error(self, e.y, e.x, e.filename, e)
    end
 end
 
 function Errors:add_warning(tag, w, fmt, ...)
-   assert(w.y)
-   table.insert(self.warnings, {
+   _tl_assert(w.y)
+   _tl_table.insert(self.warnings, {
       y = w.y,
       x = w.x,
       msg = fmt:format(...),
-      filename = assert(w.f),
+      filename = _tl_assert(w.f),
       tag = tag,
    })
 end
@@ -6768,7 +6799,7 @@ function Errors:add_prefixing(w, src, prefix, dst)
       return
    end
 
-   for _, err in ipairs(src) do
+   for _, err in _tl_ipairs(src) do
       err.msg = prefix .. err.msg
       if w and (
          (err.filename ~= w.f) or
@@ -6781,7 +6812,7 @@ function Errors:add_prefixing(w, src, prefix, dst)
       end
 
       if dst then
-         table.insert(dst, err)
+         _tl_table.insert(dst, err)
       else
          insert_error(self, err.y, err.x, err.filename, err)
       end
@@ -6835,12 +6866,12 @@ local function check_var_usage(scope, is_global)
       return
    end
    local usage_warnings
-   for name, var in pairs(vars) do
+   for name, var in _tl_pairs(vars) do
       local t = var.t
       if not var_should_be_ignored_for_warnings(name, var) then
          if var.has_been_written_to and not var.has_been_read_from then
             usage_warnings = usage_warnings or {}
-            table.insert(usage_warnings, {
+            _tl_table.insert(usage_warnings, {
                y = var.declared_at.y,
                x = var.declared_at.x,
                name = name,
@@ -6859,7 +6890,7 @@ local function check_var_usage(scope, is_global)
                var.declared_at.elide_type = true
             end
             usage_warnings = usage_warnings or {}
-            table.insert(usage_warnings, { y = var.declared_at.y, x = var.declared_at.x, name = name, var = var, kind = "unused" })
+            _tl_table.insert(usage_warnings, { y = var.declared_at.y, x = var.declared_at.x, name = name, var = var, kind = "unused" })
          end
       elseif has_var_been_used(var) and t.typename == "typedecl" and var.aliasing then
          var.aliasing.has_been_written_to = var.has_been_written_to
@@ -6870,7 +6901,7 @@ local function check_var_usage(scope, is_global)
       end
    end
    if usage_warnings then
-      table.sort(usage_warnings, function(a, b)
+      _tl_table.sort(usage_warnings, function(a, b)
          return a.y < b.y or (a.y == b.y and a.x < b.x)
       end)
    end
@@ -6880,7 +6911,7 @@ end
 function Errors:check_var_usage(scope, is_global)
    local usage_warnings = check_var_usage(scope, is_global)
    if usage_warnings then
-      for _, u in ipairs(usage_warnings) do
+      for _, u in _tl_ipairs(usage_warnings) do
          if u.kind == "unused" then
             self:unused_warning(u.name, u.var)
          elseif u.kind == "written but not read" then
@@ -6897,7 +6928,7 @@ function Errors:check_var_usage(scope, is_global)
    end
 
    if scope.labels then
-      for name, node in pairs(scope.labels) do
+      for name, node in _tl_pairs(scope.labels) do
          if not node.used_label then
             self:add_warning("unused", node, "unused label ::%s::", name)
          end
@@ -6914,8 +6945,8 @@ end
 
 function Errors:fail_unresolved_labels(scope)
    if scope.pending_labels then
-      for name, nodes in pairs(scope.pending_labels) do
-         for _, node in ipairs(nodes) do
+      for name, nodes in _tl_pairs(scope.pending_labels) do
+         for _, node in _tl_ipairs(nodes) do
             self:add(node, "no visible label '" .. name .. "' for goto")
          end
       end
@@ -6924,11 +6955,11 @@ end
 
 function Errors:fail_unresolved_nominals(scope, global_scope)
    if global_scope and scope.pending_nominals then
-      for name, types in pairs(scope.pending_nominals) do
+      for name, types in _tl_pairs(scope.pending_nominals) do
          if not global_scope.pending_global_types[name] then
-            for _, typ in ipairs(types) do
-               assert(typ.x)
-               assert(typ.y)
+            for _, typ in _tl_ipairs(types) do
+               _tl_assert(typ.x)
+               _tl_assert(typ.y)
                self:add(typ, "unknown type %s", typ)
             end
          end
@@ -7208,18 +7239,18 @@ local function show_fields(t, show)
    end
 
    local out = {}
-   table.insert(out, " (")
+   _tl_table.insert(out, " (")
    if t.elements then
-      table.insert(out, "{" .. show(t.elements) .. "}")
+      _tl_table.insert(out, "{" .. show(t.elements) .. "}")
    end
    local fs = {}
-   for _, k in ipairs(t.field_order) do
+   for _, k in _tl_ipairs(t.field_order) do
       local v = t.fields[k]
-      table.insert(fs, k .. ": " .. show(v))
+      _tl_table.insert(fs, k .. ": " .. show(v))
    end
-   table.insert(out, table.concat(fs, "; "))
-   table.insert(out, ")")
-   return table.concat(out)
+   _tl_table.insert(out, _tl_table.concat(fs, "; "))
+   _tl_table.insert(out, ")")
+   return _tl_table.concat(out)
 end
 
 local function show_type_base(t, short, seen)
@@ -7236,16 +7267,16 @@ local function show_type_base(t, short, seen)
    if t.typename == "nominal" then
       local ret
       if t.typevals then
-         local out = { table.concat(t.names, "."), "<" }
+         local out = { _tl_table.concat(t.names, "."), "<" }
          local vals = {}
-         for _, v in ipairs(t.typevals) do
-            table.insert(vals, show(v))
+         for _, v in _tl_ipairs(t.typevals) do
+            _tl_table.insert(vals, show(v))
          end
-         table.insert(out, table.concat(vals, ", "))
-         table.insert(out, ">")
-         ret = table.concat(out)
+         _tl_table.insert(out, _tl_table.concat(vals, ", "))
+         _tl_table.insert(out, ">")
+         ret = _tl_table.concat(out)
       else
-         ret = table.concat(t.names, ".")
+         ret = _tl_table.concat(t.names, ".")
       end
       if TL_DEBUG then
          ret = "nominal " .. ret
@@ -7262,10 +7293,10 @@ local function show_type_base(t, short, seen)
       return "self"
    elseif t.typename == "tuple" then
       local out = {}
-      for _, v in ipairs(t.tuple) do
-         table.insert(out, show(v))
+      for _, v in _tl_ipairs(t.tuple) do
+         _tl_table.insert(out, show(v))
       end
-      local list = table.concat(out, ", ")
+      local list = _tl_table.concat(out, ", ")
       if t.is_va then
          list = list .. "..."
       end
@@ -7275,22 +7306,22 @@ local function show_type_base(t, short, seen)
       return "(" .. list .. ")"
    elseif t.typename == "tupletable" then
       local out = {}
-      for _, v in ipairs(t.types) do
-         table.insert(out, show(v))
+      for _, v in _tl_ipairs(t.types) do
+         _tl_table.insert(out, show(v))
       end
-      return "{" .. table.concat(out, ", ") .. "}"
+      return "{" .. _tl_table.concat(out, ", ") .. "}"
    elseif t.typename == "poly" then
       local out = {}
-      for _, v in ipairs(t.types) do
-         table.insert(out, show(v))
+      for _, v in _tl_ipairs(t.types) do
+         _tl_table.insert(out, show(v))
       end
-      return "polymorphic function (with types " .. table.concat(out, " and ") .. ")"
+      return "polymorphic function (with types " .. _tl_table.concat(out, " and ") .. ")"
    elseif t.typename == "union" then
       local out = {}
-      for _, v in ipairs(t.types) do
-         table.insert(out, show(v))
+      for _, v in _tl_ipairs(t.types) do
+         _tl_table.insert(out, show(v))
       end
-      return table.concat(out, " | ")
+      return _tl_table.concat(out, " | ")
    elseif t.typename == "emptytable" then
       return "{}"
    elseif t.typename == "map" then
@@ -7304,48 +7335,48 @@ local function show_type_base(t, short, seen)
    elseif t.typename == "function" then
       local out = { "function(" }
       local args = {}
-      for i, v in ipairs(t.args.tuple) do
-         table.insert(args, ((i == #t.args.tuple and t.args.is_va) and "...: " or
+      for i, v in _tl_ipairs(t.args.tuple) do
+         _tl_table.insert(args, ((i == #t.args.tuple and t.args.is_va) and "...: " or
          (i > t.min_arity) and "? " or
          "") .. show(v))
       end
-      table.insert(out, table.concat(args, ", "))
-      table.insert(out, ")")
+      _tl_table.insert(out, _tl_table.concat(args, ", "))
+      _tl_table.insert(out, ")")
       if t.rets.tuple and #t.rets.tuple > 0 then
-         table.insert(out, ": ")
+         _tl_table.insert(out, ": ")
          local rets = {}
          if #t.rets.tuple > 1 then
-            table.insert(out, "(")
+            _tl_table.insert(out, "(")
          end
-         for i, v in ipairs(t.rets.tuple) do
-            table.insert(rets, show(v) .. (i == #t.rets.tuple and t.rets.is_va and "..." or ""))
+         for i, v in _tl_ipairs(t.rets.tuple) do
+            _tl_table.insert(rets, show(v) .. (i == #t.rets.tuple and t.rets.is_va and "..." or ""))
          end
-         table.insert(out, table.concat(rets, ", "))
+         _tl_table.insert(out, _tl_table.concat(rets, ", "))
          if #t.rets.tuple > 1 then
-            table.insert(out, ")")
+            _tl_table.insert(out, ")")
          end
       end
-      return table.concat(out)
+      return _tl_table.concat(out)
    elseif t.typename == "generic" then
       local out = {}
       local name, rest
       local tt = t.t
       if tt.typename == "record" or tt.typename == "interface" or tt.typename == "function" then
          name, rest = show(tt):match("^(%a+)(.*)")
-         table.insert(out, name)
+         _tl_table.insert(out, name)
       else
          rest = " " .. show(tt)
-         table.insert(out, "generic")
+         _tl_table.insert(out, "generic")
       end
-      table.insert(out, "<")
+      _tl_table.insert(out, "<")
       local typeargs = {}
-      for _, v in ipairs(t.typeargs) do
-         table.insert(typeargs, show(v))
+      for _, v in _tl_ipairs(t.typeargs) do
+         _tl_table.insert(typeargs, show(v))
       end
-      table.insert(out, table.concat(typeargs, ", "))
-      table.insert(out, ">")
-      table.insert(out, rest)
-      return table.concat(out)
+      _tl_table.insert(out, _tl_table.concat(typeargs, ", "))
+      _tl_table.insert(out, ">")
+      _tl_table.insert(out, rest)
+      return _tl_table.concat(out)
    elseif t.typename == "number" or
       t.typename == "integer" or
       t.typename == "boolean" or
@@ -7356,7 +7387,7 @@ local function show_type_base(t, short, seen)
          return "string"
       else
          return t.typename ..
-         (t.literal and string.format(" %q", t.literal) or "")
+         (t.literal and _tl_string.format(" %q", t.literal) or "")
       end
    elseif t.typename == "typevar" then
       return display_typevar(t.typevar, "typevar")
@@ -7409,11 +7440,11 @@ local function search_for(module_name, suffix, path, tried)
       local slash_name = module_name:gsub("%.", "/")
       local filename = entry:gsub("?", slash_name)
       local tl_filename = filename:gsub("%.lua$", suffix)
-      local fd = io.open(tl_filename, "rb")
+      local fd = _tl_io.open(tl_filename, "rb")
       if fd then
          return tl_filename, fd, tried
       end
-      table.insert(tried, "no file '" .. tl_filename .. "'")
+      _tl_table.insert(tried, "no file '" .. tl_filename .. "'")
    end
    return nil, nil, tried
 end
@@ -7422,7 +7453,7 @@ tl.search_module = function(module_name, search_all)
    local found
    local fd
    local tried = {}
-   local path = os.getenv("TL_PATH") or tl.path or package.path
+   local path = _tl_os.getenv("TL_PATH") or tl.path or _tl_package.path
    if search_all then
       found, fd, tried = search_for(module_name, ".d.tl", path, tried)
       if found then
@@ -7465,7 +7496,7 @@ local function require_module(w, module_name, opts, env)
       env.defaults = defaults
 
       local found_result, err = tl.check_file(found, env, fd)
-      assert(found_result, err)
+      _tl_assert(found_result, err)
 
       env.defaults = save_defaults
 
@@ -7479,30 +7510,54 @@ local function require_module(w, module_name, opts, env)
    return a_type(w, "invalid", {}), found
 end
 
-local compat_code_cache = {}
-
-local function add_compat_entries(program, used_set, gen_compat)
-   if gen_compat == "off" or not next(used_set) then
-      return
-   end
-
+local function add_compat_entries(program, gen_compat)
    local tl_debug = TL_DEBUG
    TL_DEBUG = nil
 
-   local used_list = sorted_keys(used_set)
+   local names = {}
+   local refs = {}
+   recurse_node(nil, program, {
+      allow_missing_cbs = true,
+      after = function(_, node, _children, _ret)
+         if node.tk then
+            names[node.tk] = true
+         end
+         local nt = node.newtype
+         if node.kind == "newtype" and nt.typename == "typedecl" then
+            local def = nt.def
+            if def.typename == "nominal" then
+               names[def.names[1]] = true
+            end
+         end
+         if node.compat_ref then
+            local key = node.compat_ref
+            refs[key] = refs[key] or {}
+            _tl_table.insert(refs[key], node)
+         end
+      end,
+   }, { skip = true })
 
-   local compat_loaded = false
+   local function fresh(key)
+      local base = "_tl_" .. key:gsub("[^%w_]", "_")
+      local name = base
+      local suffix = 1
+      while names[name] do
+         name = base .. "_" .. suffix
+         suffix = suffix + 1
+      end
+      names[name] = true
+      return name
+   end
+
+
 
    local n = 1
-   local function load_code(name, text)
-      local code = compat_code_cache[name]
-      if not code then
-         code = tl.parse(text, "@internal", "lua")
-         tl.check(code, "@internal", { feat_lax = "off", gen_compat = "off" })
-         compat_code_cache[name] = code
-      end
-      for _, c in ipairs(code) do
-         table.insert(program, n, c)
+   local function prepend(text)
+      local program_node, errors = tl.parse(text, "@internal", "lua")
+      _tl_assert(#errors == 0, "invalid compiler-generated Lua: " .. text)
+      local code = program_node
+      for _, c in _tl_ipairs(code) do
+         _tl_table.insert(program, n, c)
          n = n + 1
       end
    end
@@ -7513,30 +7568,61 @@ local function add_compat_entries(program, used_set, gen_compat)
       "true, require('" .. m .. "')"
    end
 
-   for _, name in ipairs(used_list) do
-      if name == "table.unpack" then
-         load_code(name, "local _tl_table_unpack = unpack or table.unpack")
-      elseif name == "table.pack" then
-         load_code(name, [[local _tl_table_pack = table.pack or function(...) return { n = select("#", ...), ... } end]])
-      elseif name == "bit32" then
-         load_code(name, "local bit32 = bit32; if not bit32 then local p, m = " .. req("bit32") .. "; if p then bit32 = m end")
-      elseif name == "mt" then
-         load_code(name, "local _tl_mt = function(m, s, a, b) return (getmetatable(s == 1 and a or b)[m](a, b) end")
-      elseif name == "math.maxinteger" then
-         load_code(name, "local _tl_math_maxinteger = math.maxinteger or math.pow(2,53)")
-      elseif name == "math.mininteger" then
-         load_code(name, "local _tl_math_mininteger = math.mininteger or -math.pow(2,53) - 1")
-      elseif name == "type" then
-         load_code(name, "local type = type")
-      else
-         if not compat_loaded then
-            load_code("compat", "local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = " .. req("compat53.module") .. "; if p then _tl_compat = m end")
-            compat_loaded = true
+   local compat_module
+   local function get_compat_module()
+      if not compat_module then
+         compat_module = fresh("compat")
+         prepend("local " .. compat_module .. "; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = " ..
+         req("compat53.module") .. "; if p then " .. compat_module .. " = m end end")
+      end
+      return compat_module
+   end
+   for _, key in _tl_ipairs(sorted_keys(refs)) do
+      local alias = fresh(key)
+      for _, node in _tl_ipairs(refs[key]) do
+         node.compat_alias = alias
+      end
+      local declaration = "local " .. alias
+      if key == "table.unpack" then
+         prepend(declaration .. " = unpack or table.unpack")
+      elseif key == "table.pack" then
+         prepend(declaration .. [[ = table.pack or function(...) return { n = select("#", ...), ... } end]])
+      elseif key == "bit32" then
+         prepend(declaration .. " = bit32")
+         if gen_compat ~= "off" then
+            prepend("if not " .. alias .. " then local p, m = " .. req("bit32") .. "; if p then " .. alias .. " = m end end")
          end
-         load_code(name, (("local $NAME = _tl_compat and _tl_compat.$NAME or $NAME"):gsub("$NAME", name)))
+      elseif key == "mt" then
+         prepend(declaration .. "; do local gm = getmetatable; " .. alias .. " = function(m, s, a, b) " ..
+         "if s == 0 then return (gm(a)[m](a)) end; " ..
+         "if s == 1 then return (gm(a)[m](a, b)) end; " ..
+         "return (gm(b)[m](a, b)) end end")
+      elseif key == "math.maxinteger" then
+         prepend(declaration .. " = math.maxinteger or 9007199254740992")
+      elseif key == "math.mininteger" then
+         prepend(declaration .. " = math.mininteger or -9007199254740992")
+      elseif key == "floor" then
+         prepend(declaration .. " = math.floor")
+      elseif key == "type" then
+         prepend(declaration .. " = type")
+      elseif key == "native_integer" then
+         if gen_compat == "off" then
+            prepend(declaration .. " = math.type")
+         else
+            local module = get_compat_module()
+            prepend(declaration .. " = (" .. module .. " and " .. module .. ".math or math).type")
+         end
+      elseif key == "integer" then
+         prepend(declaration .. "; do local ty, floor = type, math.floor; " .. alias .. " = function(v) " ..
+         'return ty(v) == "number" and v >= -9007199254740992 and v <= 9007199254740992 and v == floor(v) end end')
+      else
+         local module = get_compat_module()
+         prepend(declaration .. " = " .. module .. " and " .. module .. "." .. key .. " or " .. key)
       end
    end
-   program.y = 1
+   if n > 1 then
+      program.y = 1
+   end
 
    TL_DEBUG = tl_debug
 end
@@ -7572,34 +7658,51 @@ local bit_operators = {
 }
 
 local function node_at(w, n)
-   n.f = assert(w.f)
+   n.f = _tl_assert(w.f)
    n.x = w.x
    n.y = w.y
    return n
 end
 
-local function convert_node_to_compat_call(node, mod_name, fn_name, e1, e2)
+local function one_result(node)
+   local exp = node
+   while exp.kind == "op" and exp.op.op == "as" do
+      exp = exp.e1
+   end
+   if exp.tk == "..." or (exp.kind == "op" and exp.op.op == "@funcall") then
+      return node_at(node, { kind = "paren", e1 = node })
+   end
+   return node
+end
+
+local function convert_node_to_compat_call(node, key, fn_name, e1, e2)
    node.op.op = "@funcall"
    node.op.arity = 2
    node.op.prec = 100
-   node.e1 = node_at(node, { kind = "op", op = an_operator(node, 2, ".") })
-   node.e1.e1 = node_at(node, { kind = "identifier", tk = mod_name })
-   node.e1.e2 = node_at(node, { kind = "identifier", tk = fn_name })
+   local binding = node_at(node, { kind = "identifier", tk = key, compat_ref = key })
+   if fn_name then
+      node.e1 = node_at(node, { kind = "op", op = an_operator(node, 2, "."), e1 = binding,
+e2 = node_at(node, { kind = "identifier", tk = fn_name }), })
+   else
+      node.e1 = binding
+   end
    node.e2 = node_at(node, { kind = "expression_list" })
-   node.e2[1] = e1
-   node.e2[2] = e2
+
+
+   node.e2[1] = e2 and e1 or one_result(e1)
+   node.e2[2] = e2 and one_result(e2)
 end
 
 local function convert_node_to_compat_mt_call(node, mt_name, which_self, e1, e2)
    node.op.op = "@funcall"
    node.op.arity = 2
    node.op.prec = 100
-   node.e1 = node_at(node, { kind = "identifier", tk = "_tl_mt" })
+   node.e1 = node_at(node, { kind = "identifier", tk = "mt", compat_ref = "mt" })
    node.e2 = node_at(node, { kind = "expression_list" })
    node.e2[1] = node_at(node, { kind = "string", tk = "\"" .. mt_name .. "\"" })
    node.e2[2] = node_at(node, { kind = "integer", tk = tostring(which_self) })
-   node.e2[3] = e1
-   node.e2[4] = e2
+   node.e2[3] = e2 and e1 or one_result(e1)
+   node.e2[4] = e2 and one_result(e2)
 end
 
 local stdlib_globals = nil
@@ -7609,10 +7712,10 @@ local fresh_typevar_ctr = 1
 local function assert_no_errors(errors, msg)
    if #errors ~= 0 then
       local out = {}
-      for _, err in ipairs(errors) do
-         table.insert(out, err.y .. ":" .. err.x .. " " .. err.msg .. "\n")
+      for _, err in _tl_ipairs(errors) do
+         _tl_table.insert(out, err.y .. ":" .. err.x .. " " .. err.msg .. "\n")
       end
-      error("Internal Compiler Error: " .. msg .. ":\n" .. table.concat(out), 2)
+      error("Internal Compiler Error: " .. msg .. ":\n" .. _tl_table.concat(out), 2)
    end
 end
 
@@ -7708,7 +7811,7 @@ tl.new_env = function(opts)
    end
 
    local stdlib_compat = get_stdlib_compat()
-   for name, var in pairs(stdlib_globals) do
+   for name, var in _tl_pairs(stdlib_globals) do
       env.globals[name] = var
       var.needs_compat = stdlib_compat[name]
       local t = var.t
@@ -7719,7 +7822,7 @@ tl.new_env = function(opts)
    end
 
    if opts.predefined_modules then
-      for _, name in ipairs(opts.predefined_modules) do
+      for _, name in _tl_ipairs(opts.predefined_modules) do
          local tc_opts = {
             feat_lax = env.defaults.feat_lax,
             feat_arity = env.defaults.feat_arity,
@@ -7728,7 +7831,7 @@ tl.new_env = function(opts)
          local module_type = require_module(w, name, tc_opts, env)
 
          if module_type.typename == "invalid" then
-            return nil, string.format("Error: could not predefine module '%s'", name)
+            return nil, _tl_string.format("Error: could not predefine module '%s'", name)
          end
       end
    end
@@ -7742,7 +7845,6 @@ do
 
 
    local TypeChecker = {}
-
 
 
 
@@ -7803,10 +7905,6 @@ do
                   return { t = var.specialized_from, attribute = var.attribute }, i, var.attribute
                end
             else
-               if i == 1 and var.needs_compat then
-                  self.all_needs_compat[name] = true
-               end
-
                local real_var = var
                if var.is_specialized and var.is_specialized ~= "localizing" then
                   real_var = get_real_var_from_lower_scope(self.st, i, name) or real_var
@@ -7833,7 +7931,7 @@ do
    function TypeChecker:simulate_g()
 
       local globals = {}
-      for k, v in pairs(self.st[1].vars) do
+      for k, v in _tl_pairs(self.st[1].vars) do
          if k:sub(1, 1) ~= "@" then
             globals[k] = v.t
          end
@@ -7853,7 +7951,7 @@ do
 
    local fresh_typevar_fns = {
       ["typevar"] = function(typeargs, t, resolve)
-         for _, ta in ipairs(typeargs) do
+         for _, ta in _tl_ipairs(typeargs) do
             if ta.typearg == t.typevar then
                return a_type(t, "typevar", {
                   typevar = (t.typevar:gsub("@.*", "")) .. "@" .. fresh_typevar_ctr,
@@ -7864,7 +7962,7 @@ do
          return t, false
       end,
       ["typearg"] = function(typeargs, t, resolve)
-         for _, ta in ipairs(typeargs) do
+         for _, ta in _tl_ipairs(typeargs) do
             if ta.typearg == t.typearg then
                return a_type(t, "typearg", {
                   typearg = (t.typearg:gsub("@.*", "")) .. "@" .. fresh_typevar_ctr,
@@ -7884,8 +7982,8 @@ do
          self.errs:collect(errs)
          return g
       end
-      assert(newg.typename == "generic", "Internal Compiler Error: error creating fresh type variables")
-      assert(newg ~= g)
+      _tl_assert(newg.typename == "generic", "Internal Compiler Error: error creating fresh type variables")
+      _tl_assert(newg ~= g)
       newg.fresh = true
 
       return newg
@@ -7896,7 +7994,7 @@ do
          return t
       end
 
-      assert(not (t.typename == "typedecl"))
+      _tl_assert(not (t.typename == "typedecl"))
 
       local gt = a_type(t, "generic", { t = t })
       gt.typeargs = typeargs
@@ -7904,7 +8002,7 @@ do
    end
 
    function TypeChecker:find_var_type(name, use)
-      local var = self:find_var(name, use)
+      local var, scope = self:find_var(name, use)
       if var then
          local t = var.t
          if t.typename == "unresolved_typearg" then
@@ -7915,7 +8013,7 @@ do
             t = fresh_typeargs(self, t)
          end
 
-         return t, var.attribute
+         return t, var.attribute, nil, scope == 1 and var.needs_compat
       end
    end
 
@@ -8023,10 +8121,10 @@ do
       local n_userdata_is_types = 0
       local n_string_enum = 0
       local has_primitive_string_type = false
-      for _, t in ipairs(typ.types) do
+      for _, t in _tl_ipairs(typ.types) do
          local ut, rt = type_for_union(t)
          if ut == "userdata" then
-            assert(rt.fields)
+            _tl_assert(rt.fields)
             if rt.meta_fields and rt.meta_fields["__is"] then
                n_userdata_is_types = n_userdata_is_types + 1
                if n_userdata_types > 0 then
@@ -8147,7 +8245,7 @@ do
          for i = #copy.typeargs, 1, -1 do
             local r = resolved[copy.typeargs[i].typearg]
             if r then
-               table.remove(copy.typeargs, i)
+               _tl_table.remove(copy.typeargs, i)
             end
          end
          if not copy.typeargs[1] then
@@ -8214,52 +8312,52 @@ do
          copy.y = t.y
 
          if t.typename == "generic" then
-            assert(copy.typename == "generic")
+            _tl_assert(copy.typename == "generic")
 
             local ct = {}
-            for i, tf in ipairs(t.typeargs) do
+            for i, tf in _tl_ipairs(t.typeargs) do
                ct[i], same = resolve(tf, same)
             end
             copy.typeargs = ct
             copy.t, same = resolve(t.t, same)
          elseif t.typename == "array" then
-            assert(copy.typename == "array")
+            _tl_assert(copy.typename == "array")
 
             copy.elements, same = resolve(t.elements, same)
 
          elseif t.typename == "typearg" then
-            assert(copy.typename == "typearg")
+            _tl_assert(copy.typename == "typearg")
             copy.typearg = t.typearg
             if t.constraint then
                copy.constraint, same = resolve(t.constraint, same)
             end
          elseif t.typename == "unresolvable_typearg" then
-            assert(copy.typename == "unresolvable_typearg")
+            _tl_assert(copy.typename == "unresolvable_typearg")
             copy.typearg = t.typearg
          elseif t.typename == "unresolved_emptytable_value" then
-            assert(copy.typename == "unresolved_emptytable_value")
+            _tl_assert(copy.typename == "unresolved_emptytable_value")
             copy.emptytable_type = t.emptytable_type
          elseif t.typename == "typevar" then
-            assert(copy.typename == "typevar")
+            _tl_assert(copy.typename == "typevar")
             copy.typevar = t.typevar
             if t.constraint then
                copy.constraint, same = resolve(t.constraint, same)
             end
          elseif t.typename == "typedecl" then
-            assert(copy.typename == "typedecl")
+            _tl_assert(copy.typename == "typedecl")
             copy.def, same = resolve(t.def, same)
             copy.is_alias = t.is_alias
             copy.is_nested_alias = t.is_nested_alias
          elseif t.typename == "nominal" then
-            assert(copy.typename == "nominal")
+            _tl_assert(copy.typename == "nominal")
             copy.names = t.names
             copy.typevals = {}
-            for i, tf in ipairs(t.typevals) do
+            for i, tf in _tl_ipairs(t.typevals) do
                copy.typevals[i], same = resolve(tf, same)
             end
             copy.found = t.found
          elseif t.typename == "function" then
-            assert(copy.typename == "function")
+            _tl_assert(copy.typename == "function")
             copy.macroexp = t.macroexp
             copy.min_arity = t.min_arity
             copy.is_method = t.is_method
@@ -8268,7 +8366,7 @@ do
             copy.rets, same = resolve(t.rets, same)
             copy.special_function_handler = t.special_function_handler
          elseif t.fields then
-            assert(copy.typename == "record" or copy.typename == "interface")
+            _tl_assert(copy.typename == "record" or copy.typename == "interface")
             copy.declname = t.declname
 
 
@@ -8278,7 +8376,7 @@ do
 
             if t.interface_list then
                copy.interface_list = {}
-               for i, v in ipairs(t.interface_list) do
+               for i, v in _tl_ipairs(t.interface_list) do
                   copy.interface_list[i], same = resolve(v, same)
                end
             end
@@ -8288,7 +8386,7 @@ do
             copy.fields = {}
             copy.field_order = {}
             copy.field_comments = t.field_comments
-            for i, k in ipairs(t.field_order) do
+            for i, k in _tl_ipairs(t.field_order) do
                copy.field_order[i] = k
                copy.fields[k], same = resolve(t.fields[k], same)
             end
@@ -8297,49 +8395,49 @@ do
                copy.meta_fields = {}
                copy.meta_field_order = {}
                copy.meta_field_comments = t.meta_field_comments
-               for i, k in ipairs(t.meta_field_order) do
+               for i, k in _tl_ipairs(t.meta_field_order) do
                   copy.meta_field_order[i] = k
                   copy.meta_fields[k], same = resolve(t.meta_fields[k], same)
                end
             end
          elseif t.typename == "map" then
-            assert(copy.typename == "map")
+            _tl_assert(copy.typename == "map")
             copy.keys, same = resolve(t.keys, same)
             copy.values, same = resolve(t.values, same)
          elseif t.typename == "union" then
-            assert(copy.typename == "union")
+            _tl_assert(copy.typename == "union")
             copy.types = {}
-            for i, tf in ipairs(t.types) do
+            for i, tf in _tl_ipairs(t.types) do
                copy.types[i], same = resolve(tf, same)
             end
 
             local _, err = is_valid_union(copy)
             if err then
                errs = errs or {}
-               table.insert(errs, Err(err, copy))
+               _tl_table.insert(errs, Err(err, copy))
             end
          elseif t.typename == "poly" then
-            assert(copy.typename == "poly")
+            _tl_assert(copy.typename == "poly")
             copy.types = {}
-            for i, tf in ipairs(t.types) do
+            for i, tf in _tl_ipairs(t.types) do
                copy.types[i], same = resolve(tf, same)
             end
          elseif t.typename == "tupletable" then
-            assert(copy.typename == "tupletable")
+            _tl_assert(copy.typename == "tupletable")
             copy.inferred_at = t.inferred_at
             copy.types = {}
-            for i, tf in ipairs(t.types) do
+            for i, tf in _tl_ipairs(t.types) do
                copy.types[i], same = resolve(tf, same)
             end
          elseif t.typename == "tuple" then
-            assert(copy.typename == "tuple")
+            _tl_assert(copy.typename == "tuple")
             copy.is_va = t.is_va
             copy.tuple = {}
-            for i, tf in ipairs(t.tuple) do
+            for i, tf in _tl_ipairs(t.tuple) do
                copy.tuple[i], same = resolve(tf, same)
             end
          elseif t.typename == "self" then
-            assert(copy.typename == "self")
+            _tl_assert(copy.typename == "self")
             if t.display_type ~= nil then
                copy.display_type, same = resolve(t.display_type, same)
             end
@@ -8409,7 +8507,7 @@ do
    function TypeChecker:assert_resolved_typevars_at(w, t)
       local ret, errs = resolve_typevars(self, t)
       if errs then
-         assert(w.y)
+         _tl_assert(w.y)
          self.errs:add_prefixing(w, errs, "")
       end
 
@@ -8433,7 +8531,7 @@ do
       if ret == t or t.typename == "typevar" then
          ret = shallow_copy_new_type(ret)
       end
-      assert(w.f)
+      _tl_assert(w.f)
       ret.inferred_at = w
       return ret
    end
@@ -8510,9 +8608,9 @@ do
 
 
    function TypeChecker:has_all_types_of(t1s, t2s)
-      for _, t1 in ipairs(t1s) do
+      for _, t1 in _tl_ipairs(t1s) do
          local found = false
-         for _, t2 in ipairs(t2s) do
+         for _, t2 in _tl_ipairs(t2s) do
             if self:same_type(t2, t1) then
                found = true
                break
@@ -8540,7 +8638,7 @@ do
       local tdef = t.def
       if tdef.fields then
          t.closed = true
-         for _, ft in pairs(tdef.fields) do
+         for _, ft in _tl_pairs(tdef.fields) do
             if ft.typename == "typedecl" then
                close_nested_records(ft)
             end
@@ -8549,7 +8647,7 @@ do
    end
 
    local function close_types(scope)
-      for _, var in pairs(scope.vars) do
+      for _, var in _tl_pairs(scope.vars) do
          local t = var.t
          if t.typename == "typedecl" then
             close_nested_records(t)
@@ -8560,7 +8658,7 @@ do
    function TypeChecker:widen_in_scope(n, var)
       local scope = self.st[n]
       local v = scope.vars[var]
-      assert(v, "no " .. var .. " in scope")
+      _tl_assert(v, "no " .. var .. " in scope")
       local specialization = scope.vars[var].is_specialized
       if (not specialization) or
          not (specialization == "narrow" or
@@ -8631,7 +8729,7 @@ do
       local scope = st[#st]
       if scope.widens then
          widens = widens or {}
-         for k, _ in pairs(scope.widens) do
+         for k, _ in _tl_pairs(scope.widens) do
             widens[k] = true
          end
          scope.widens = nil
@@ -8640,7 +8738,7 @@ do
    end
 
    function TypeChecker:widen_all(widens, widen_types)
-      for name, _ in pairs(widens) do
+      for name, _ in _tl_pairs(widens) do
          local curr = self:find_var(name, "check_only")
          local prev = widen_types[name]
          if (not prev) or (curr and not self:same_type(curr.t, prev)) then
@@ -8650,7 +8748,7 @@ do
    end
 
    function TypeChecker:begin_scope(node)
-      table.insert(self.st, { vars = {} })
+      _tl_table.insert(self.st, { vars = {} })
 
       if self.collector and node then
          self.collector.begin_symbol_list_scope(node)
@@ -8664,16 +8762,16 @@ do
       local widen_types
       if scope.widens then
          widen_types = {}
-         for name, _ in pairs(scope.widens) do
+         for name, _ in _tl_pairs(scope.widens) do
             local var = self:find_var(name, "check_only")
             widen_types[name] = var.t
          end
       end
 
-      table.remove(st)
+      _tl_table.remove(st)
       local next_scope = st[#st]
 
-      assert(not scope.is_transaction)
+      _tl_assert(not scope.is_transaction)
 
       close_types(scope)
       self.errs:check_var_usage(scope)
@@ -8692,10 +8790,10 @@ do
 
       if scope.pending_labels then
          if next_scope.pending_labels then
-            for name, nodes in pairs(scope.pending_labels) do
-               for _, n in ipairs(nodes) do
+            for name, nodes in _tl_pairs(scope.pending_labels) do
+               for _, n in _tl_ipairs(nodes) do
                   next_scope.pending_labels[name] = next_scope.pending_labels[name] or {}
-                  table.insert(next_scope.pending_labels[name], n)
+                  _tl_table.insert(next_scope.pending_labels[name], n)
                end
             end
          else
@@ -8705,10 +8803,10 @@ do
 
       if scope.pending_nominals then
          if next_scope.pending_nominals then
-            for name, types in pairs(scope.pending_nominals) do
-               for _, typ in ipairs(types) do
+            for name, types in _tl_pairs(scope.pending_nominals) do
+               for _, typ in _tl_ipairs(types) do
                   next_scope.pending_nominals[name] = next_scope.pending_nominals[name] or {}
-                  table.insert(next_scope.pending_nominals[name], typ)
+                  _tl_table.insert(next_scope.pending_nominals[name], typ)
                end
             end
          else
@@ -8726,10 +8824,10 @@ do
    function TypeChecker:rollback_scope_transaction()
       local st = self.st
       local scope = st[#st]
-      assert(scope.is_transaction)
+      _tl_assert(scope.is_transaction)
 
       local vars = scope.vars
-      for k, _ in pairs(vars) do
+      for k, _ in _tl_pairs(vars) do
          vars[k] = nil
       end
 
@@ -8743,17 +8841,17 @@ do
       local scope = st[#st]
       local next_scope = st[#st - 1]
 
-      assert(scope.is_transaction)
-      assert(not scope.pending_labels)
-      assert(not scope.pending_nominals)
+      _tl_assert(scope.is_transaction)
+      _tl_assert(not scope.pending_labels)
+      _tl_assert(not scope.pending_nominals)
 
-      for name, var in pairs(scope.vars) do
+      for name, var in _tl_pairs(scope.vars) do
          local t = var.t
          next_scope.vars[name] = var
-         assert(t)
+         _tl_assert(t)
       end
 
-      table.remove(st)
+      _tl_table.remove(st)
 
       if self.collector and node then
          self.collector.end_symbol_list_scope(node)
@@ -8770,8 +8868,8 @@ do
 
    local function unresolved_typeargs_for(g)
       local ts = {}
-      for _, ta in ipairs(g.typeargs) do
-         table.insert(ts, a_type(ta, "unresolved_typearg", {
+      for _, ta in _tl_ipairs(g.typeargs) do
+         _tl_table.insert(ts, a_type(ta, "unresolved_typearg", {
             constraint = ta.constraint,
          }))
       end
@@ -8787,9 +8885,9 @@ do
          typeargs = unresolved_typeargs_for(g)
       end
 
-      assert(#g.typeargs == #typeargs)
+      _tl_assert(#g.typeargs == #typeargs)
 
-      for i, ta in ipairs(g.typeargs) do
+      for i, ta in _tl_ipairs(g.typeargs) do
          self:add_var(nil, ta.typearg, typeargs[i])
       end
       local applied, errs = resolve_typevars(self, g)
@@ -8820,7 +8918,7 @@ do
          if not (rec.fields and rec.meta_fields and ret.fields) then
             return
          end
-         for fname, ftype in pairs(rec.meta_fields) do
+         for fname, ftype in _tl_pairs(rec.meta_fields) do
             if ret.fields[fname] then
                if not self:is_a(ftype, ret.fields[fname]) then
                   self.errs:add(ftype, fname .. " does not follow metatable contract: got %s, expected %s", ftype, ret.fields[fname])
@@ -8874,11 +8972,11 @@ do
          end
 
          if not found then
-            return self.errs:invalid_at(t, table.concat(t.names, ".") .. " is not a resolved type")
+            return self.errs:invalid_at(t, _tl_table.concat(t.names, ".") .. " is not a resolved type")
          end
 
          if not (found.typename == "typedecl") then
-            return self.errs:invalid_at(t, table.concat(t.names, ".") .. " is not a type")
+            return self.errs:invalid_at(t, _tl_table.concat(t.names, ".") .. " is not a type")
          end
 
          local def = found.def
@@ -8887,7 +8985,7 @@ do
             return def
          end
 
-         assert(not (def.typename == "nominal"))
+         _tl_assert(not (def.typename == "nominal"))
 
          t.found = found
 
@@ -9104,7 +9202,7 @@ do
    local is_lua_table_type
 
    function TypeChecker:to_structural(t)
-      assert(not (t.typename == "tuple"))
+      _tl_assert(not (t.typename == "tuple"))
       if t.typename == "typevar" and t.constraint then
          t = t.constraint
       end
@@ -9131,21 +9229,21 @@ do
       while types[i] or stack[1] do
          local t
          if stack[1] then
-            t = table.remove(stack)
+            t = _tl_table.remove(stack)
          else
             t = types[i]
             i = i + 1
          end
          t = resolve_tuple(t)
          if t.typename == "union" then
-            for _, s in ipairs(t.types) do
-               table.insert(stack, s)
+            for _, s in _tl_ipairs(t.types) do
+               _tl_table.insert(stack, s)
             end
          else
             if primitive[t.typename] and (flatten_constants or (t.typename == "string" and not t.literal)) then
                if not types_seen[t.typename] then
                   types_seen[t.typename] = true
-                  table.insert(ts, t)
+                  _tl_table.insert(ts, t)
                end
             else
                local typeid = t.typeid
@@ -9154,7 +9252,7 @@ do
                end
                if not types_seen[typeid] then
                   types_seen[typeid] = true
-                  table.insert(ts, t)
+                  _tl_table.insert(ts, t)
                end
             end
          end
@@ -9227,7 +9325,7 @@ do
       end
       if a.consttypes and #a.consttypes > 1 then
 
-         for _, e in ipairs(a.consttypes) do
+         for _, e in _tl_ipairs(a.consttypes) do
             if not self:is_a(e, b.elements) then
                return false, { Err("%s is not a member of %s", e, b.elements) }
             end
@@ -9241,7 +9339,7 @@ do
          return false
       end
 
-      for _, t in ipairs(r.interface_list) do
+      for _, t in _tl_ipairs(r.interface_list) do
          if self:is_a(t, iface) then
             return true
          end
@@ -9264,7 +9362,7 @@ do
       end
 
       local errs = {}
-      for _, k in ipairs(a.field_order) do
+      for _, k in _tl_ipairs(a.field_order) do
          local ak = a.fields[k]
          local bk = b.fields[k]
          if bk then
@@ -9275,7 +9373,7 @@ do
          end
       end
       if #errs > 0 then
-         for _, err in ipairs(errs) do
+         for _, err in _tl_ipairs(errs) do
             err.msg = show_type(a) .. " is not a " .. show_type(b) .. ": " .. err.msg
          end
          return false, errs
@@ -9332,7 +9430,7 @@ do
       end
       if errs_k and errs_v then
          for i = 1, #errs_v do
-            table.insert(errs_k, errs_v[i])
+            _tl_table.insert(errs_k, errs_v[i])
          end
          return false, errs_k
       end
@@ -9388,13 +9486,13 @@ do
       if not t then
          return a_type(w, "invalid", {}), nil
       end
-      assert(t.typename == "typedecl")
+      _tl_assert(t.typename == "typedecl")
       return t.def, t
    end
 
 
    function TypeChecker:exists_supertype_in(t, xs)
-      for _, x in ipairs(xs.types) do
+      for _, x in _tl_ipairs(xs.types) do
          if self:is_a(t, x) then
             return x
          end
@@ -9403,7 +9501,7 @@ do
 
 
    function TypeChecker:forall_are_subtype_of(xs, t)
-      for _, x in ipairs(xs.types) do
+      for _, x in _tl_ipairs(xs.types) do
          if not self:is_a(x, t) then
             return false
          end
@@ -9425,7 +9523,7 @@ do
 
    local function infer_emptytable_from_unresolved_value(self, w, u, values)
       local et = u.emptytable_type
-      assert(et.typename == "emptytable", u.typename)
+      _tl_assert(et.typename == "emptytable", u.typename)
       local keys = et.keys
       if not (values.typename == "emptytable" or values.typename == "unresolved_emptytable_value") then
          local infer_to = is_numeric_type(keys) and
@@ -9484,7 +9582,7 @@ do
       ["emptytable"] = emptytable_relations,
       ["tupletable"] = {
          ["tupletable"] = function(self, a, b)
-            for i = 1, math.min(#a.types, #b.types) do
+            for i = 1, _tl_math.min(#a.types, #b.types) do
                if not self:same_type(a.types[i], b.types[i]) then
                   return false, { Err("in tuple entry " .. tostring(i) .. ": got %s, expected %s", a.types[i], b.types[i]) }
                end
@@ -9635,7 +9733,7 @@ do
          end,
          ["union"] = function(self, a, b)
             local used = {}
-            for _, t in ipairs(a.types) do
+            for _, t in _tl_ipairs(a.types) do
                self:begin_scope()
                local u = self:exists_supertype_in(t, b)
                self:end_scope()
@@ -9646,7 +9744,7 @@ do
                   used[u] = t
                end
             end
-            for u, t in pairs(used) do
+            for u, t in _tl_pairs(used) do
                self:is_a(t, u)
             end
             return true
@@ -9732,7 +9830,7 @@ do
       ["emptytable"] = emptytable_relations,
       ["tupletable"] = {
          ["tupletable"] = function(self, a, b)
-            for i = 1, math.min(#a.types, #b.types) do
+            for i = 1, _tl_math.min(#a.types, #b.types) do
                if not self:is_a(a.types[i], b.types[i]) then
                   return false, { Err("in tuple entry " ..
 tostring(i) .. ": got %s, expected %s",
@@ -9789,7 +9887,7 @@ a.types[i], b.types[i]), }
                return false, { Err("can't match a record to a map with non-string keys") }
             end
 
-            for _, k in ipairs(a.field_order) do
+            for _, k in _tl_ipairs(a.field_order) do
                local bk = b.keys
                if bk.typename == "enum" and not bk.enumset[k] then
                   return false, { Err("key is not an enum value: " .. k) }
@@ -9855,7 +9953,7 @@ a.types[i], b.types[i]), }
 
             local aa, ba = a.args.tuple, b.args.tuple
             if (not b.args.is_va) and (self.feat_arity and (#aa > #ba and a.min_arity > b.min_arity)) then
-               table.insert(errs, Err("incompatible number of arguments: got " .. show_arity(a) .. " %s, expected " .. show_arity(b) .. " %s", a.args, b.args))
+               _tl_table.insert(errs, Err("incompatible number of arguments: got " .. show_arity(a) .. " %s, expected " .. show_arity(b) .. " %s", a.args, b.args))
             else
                for i = ((a.is_method or b.is_method) and 2 or 1), #aa do
                   local ai = aa[i]
@@ -9869,7 +9967,7 @@ a.types[i], b.types[i]), }
             local ar, br = a.rets.tuple, b.rets.tuple
             local diff_by_va = #br - #ar == 1 and b.rets.is_va
             if #ar < #br and not diff_by_va then
-               table.insert(errs, Err("incompatible number of returns: got " .. #ar .. " %s, expected " .. #br .. " %s", a.rets, b.rets))
+               _tl_table.insert(errs, Err("incompatible number of returns: got " .. #ar .. " %s, expected " .. #br .. " %s", a.rets, b.rets))
             else
                local nrets = #br
                if diff_by_va then
@@ -9954,7 +10052,7 @@ a.types[i], b.types[i]), }
 
          ["nominal"] = TypeChecker.subtype_nominal,
          ["poly"] = function(self, a, b)
-            for _, t in ipairs(b.types) do
+            for _, t in _tl_ipairs(b.types) do
                if not self:is_a(a, t) then
                   return false, { Err("cannot match against all alternatives of the polymorphic type") }
                end
@@ -10051,12 +10149,12 @@ a.types[i], b.types[i]), }
    if TL_DEBUG then
       local orig_is_a = TypeChecker.is_a
       TypeChecker.is_a = function(self, t1, t2)
-         assert(type(t1) == "table")
-         assert(type(t2) == "table")
+         _tl_assert(type(t1) == "table")
+         _tl_assert(type(t2) == "table")
 
          if t1.typeid == t2.typeid then
             local st1, st2 = show_type_base(t1, false, {}), show_type_base(t2, false, {})
-            assert(st1 == st2, st1 .. " ~= " .. st2)
+            _tl_assert(st1 == st2, st1 .. " ~= " .. st2)
             return true
          end
 
@@ -10090,7 +10188,7 @@ a.types[i], b.types[i]), }
          return true
       end
       if t.typename == "nominal" then
-         t = assert(t.resolved)
+         t = _tl_assert(t.resolved)
       end
       if t.fields then
          return t.meta_fields and t.meta_fields["__close"] ~= nil
@@ -10109,7 +10207,7 @@ a.types[i], b.types[i]), }
    end
 
    function TypeChecker:same_in_all_union_entries(u, check)
-      assert(#u.types > 0)
+      _tl_assert(#u.types > 0)
 
       local t1, f = check(u.types[1])
       if not t1 then
@@ -10132,7 +10230,7 @@ a.types[i], b.types[i]), }
             if call_mt.typename == "function" then
                local args_tuple = a_type(u, "tuple", { tuple = {} })
                for i = 2, #call_mt.args.tuple do
-                  table.insert(args_tuple.tuple, call_mt.args.tuple[i])
+                  _tl_table.insert(args_tuple.tuple, call_mt.args.tuple[i])
                end
                return args_tuple, call_mt
             end
@@ -10165,7 +10263,7 @@ a.types[i], b.types[i]), }
       if func.typename == "union" then
          local r = self:same_call_mt_in_all_union_entries(func)
          if r then
-            table.insert(args.tuple, 1, func.types[1])
+            _tl_table.insert(args.tuple, 1, func.types[1])
             return r, true
          end
 
@@ -10173,7 +10271,7 @@ a.types[i], b.types[i]), }
          return self:resolve_for_call(func.def, args, is_method)
 
       elseif func.fields and func.meta_fields and func.meta_fields["__call"] then
-         table.insert(args.tuple, 1, func)
+         _tl_table.insert(args.tuple, 1, func)
          func = func.meta_fields["__call"]
          func = self:to_structural(func)
          is_method = true
@@ -10192,7 +10290,7 @@ a.types[i], b.types[i]), }
    local function traverse_macroexp(macroexp, on_arg_id, on_node)
       local root = macroexp.exp
       local argnames = {}
-      for i, a in ipairs(macroexp.args) do
+      for i, a in _tl_ipairs(macroexp.args) do
          argnames[a.tk] = i
       end
 
@@ -10251,13 +10349,13 @@ a.types[i], b.types[i]), }
          local out = shallow_copy_table(orig)
 
          local map = {}
-         for _, pair in pairs(children) do
+         for _, pair in _tl_pairs(children) do
             if type(pair) == "table" then
                map[pair[1]] = pair[2]
             end
          end
 
-         for k, v in pairs(orig) do
+         for k, v in _tl_pairs(orig) do
             if type(v) == "table" and map[v] then
                (out)[k] = map[v]
             end
@@ -10293,10 +10391,10 @@ a.types[i], b.types[i]), }
       local saveknown = orignode.known
       orignode.expanded = nil
 
-      for k, _ in pairs(orignode) do
+      for k, _ in _tl_pairs(orignode) do
          (orignode)[k] = nil
       end
-      for k, v in pairs(expanded) do
+      for k, v in _tl_pairs(expanded) do
          (orignode)[k] = v
       end
       orignode.known = saveknown
@@ -10304,7 +10402,7 @@ a.types[i], b.types[i]), }
 
    do
       local function mark_invalid_typeargs(self, typeargs)
-         for _, a in ipairs(typeargs) do
+         for _, a in _tl_ipairs(typeargs) do
             if not self:find_var_type(a.typearg) then
                if a.constraint then
                   self:add_var(nil, a.typearg, a.constraint)
@@ -10353,7 +10451,7 @@ a.types[i], b.types[i]), }
                local n_xs = #xt
                local n_ys = #yt
 
-               for i = from, math.max(n_xs, n_ys) do
+               for i = from, _tl_math.max(n_xs, n_ys) do
                   local pos = i + delta
                   local x = xt[i] or (xs.is_va and xt[n_xs]) or a_type(w, "nil", {})
                   local y = yt[i] or (ys.is_va and yt[n_ys])
@@ -10464,15 +10562,15 @@ a.types[i], b.types[i]), }
          local function fail_poly_call_arity(self, w, p, given)
             local expects = {}
             for _, f in self:iterate_poly(p) do
-               table.insert(expects, show_arity(f))
+               _tl_table.insert(expects, show_arity(f))
             end
-            table.sort(expects)
+            _tl_table.sort(expects)
             for i = #expects, 1, -1 do
                if expects[i] == expects[i + 1] then
-                  table.remove(expects, i)
+                  _tl_table.remove(expects, i)
                end
             end
-            return { Err_at(w, "wrong number of arguments (given " .. given .. ", expects " .. table.concat(expects, " or ") .. ")") }
+            return { Err_at(w, "wrong number of arguments (given " .. given .. ", expects " .. _tl_table.concat(expects, " or ") .. ")") }
          end
 
          check_poly_call = function(self, w, wargs, p, args, expected_rets, cm, argdelta, or_args, or_rets)
@@ -10484,8 +10582,8 @@ a.types[i], b.types[i]), }
 
             for pass = 1, 3 do
                for i, f in self:iterate_poly(p) do
-                  assert(f.typename == "function", f.typename)
-                  assert(f.args)
+                  _tl_assert(f.typename == "function", f.typename)
+                  _tl_assert(f.args)
                   first_rets = first_rets or or_rets or f.rets
 
                   local wanted = #f.args.tuple
@@ -10605,12 +10703,12 @@ a.types[i], b.types[i]), }
             if is_method then
                argexps = {}
                if e1.kind == "op" then
-                  table.insert(argexps, e1.e1)
+                  _tl_table.insert(argexps, e1.e1)
                else
-                  table.insert(argexps, e1)
+                  _tl_table.insert(argexps, e1)
                end
-               for _, e in ipairs(e2) do
-                  table.insert(argexps, e)
+               for _, e in _tl_ipairs(e2) do
+                  _tl_table.insert(argexps, e)
                end
             else
                argexps = e2
@@ -10665,16 +10763,34 @@ a.types[i], b.types[i]), }
       end
    end
 
+   local function mark_runtime_type(self, node, t)
+      local structural = self:to_structural(resolve_typedecl(t))
+      if structural.typename == "integer" then
+         node.runtime_type = "integer"
+         node.compat_ref = self.gen_target == "5.1" and "integer" or "native_integer"
+      elseif structural.typename == "nil" then
+         node.runtime_type = "nil"
+      else
+         node.runtime_type = primitive[structural.typename] or "table"
+         if structural.fields and structural.is_userdata then
+            node.runtime_type = "userdata"
+         end
+         node.compat_ref = "type"
+      end
+   end
+
    local function make_is_node(self, var, v, t)
       local node = node_at(var, { kind = "op", op = { op = "is", arity = 2, prec = 3 } })
       node.e1 = var
       node.e2 = node_at(var, { kind = "cast", casttype = self:infer_at(var, t) })
-      local _, has = self:check_metamethod(node, "__is", self:to_structural(v), self:to_structural(t), v, t)
+      self:check_metamethod(node, "__is", self:to_structural(v), self:to_structural(t), v, t)
       if node.expanded then
          apply_macroexp(node)
+      else
+         mark_runtime_type(self, node, t)
       end
       node.known = IsFact({ var = var.tk, typ = t, w = node })
-      return node, has
+      return node
    end
 
    local function convert_is_of_union_to_or_of_is(self, node, v, u)
@@ -10682,21 +10798,17 @@ a.types[i], b.types[i]), }
       node.op.op = "or"
       node.op.arity = 2
       node.op.prec = 1
-      local has_any = nil
-      node.e1, has_any = make_is_node(self, var, v, u.types[1])
+      node.e1 = make_is_node(self, var, v, u.types[1])
       local at = node
       local n = #u.types
       for i = 2, n - 1 do
          at.e2 = node_at(var, { kind = "op", op = { op = "or", arity = 2, prec = 1 } })
-         local has
-         at.e2.e1, has = make_is_node(self, var, v, u.types[i])
-         has_any = has_any or has
+         at.e2.e1 = make_is_node(self, var, v, u.types[i])
          node.known = OrFact({ f1 = at.e1.known, f2 = at.e2.known, w = node })
          at = at.e2
       end
       at.e2 = make_is_node(self, var, v, u.types[n])
       node.known = OrFact({ f1 = at.e1.known, f2 = at.e2.known, w = node })
-      return not not has_any
    end
 
    function TypeChecker:match_record_key(t, rec, key)
@@ -10709,7 +10821,6 @@ a.types[i], b.types[i]), }
       if t.typename == "string" or t.typename == "enum" then
 
          t = self.env.modules["string"]
-         self.all_needs_compat["string"] = true
       end
 
       if t.typename == "typedecl" then
@@ -10718,7 +10829,7 @@ a.types[i], b.types[i]), }
          end
          local def = t.def
          if def.typename == "nominal" then
-            assert(t.is_alias)
+            _tl_assert(t.is_alias)
             t = self:resolve_nominal(def)
          else
             t = def
@@ -10749,7 +10860,7 @@ a.types[i], b.types[i]), }
       local keyg = key:gsub("%%", "%%%%")
 
       if t.fields then
-         assert(t.fields, "record has no fields!?")
+         _tl_assert(t.fields, "record has no fields!?")
 
          if t.fields[key] then
             return t.fields[key]
@@ -10789,7 +10900,7 @@ a.types[i], b.types[i]), }
          cbs = {
             ["assignment"] = {
                after = function(_, node, _children)
-                  for _, v in ipairs(node.vars) do
+                  for _, v in _tl_ipairs(node.vars) do
                      if v.kind == "variable" and v.tk == name then
                         return true
                      end
@@ -10800,9 +10911,9 @@ a.types[i], b.types[i]), }
          },
          after = function(_, _node, children, ret)
             ret = ret or false
-            for _, c in ipairs(children) do
+            for _, c in _tl_ipairs(children) do
                local ca = c
-               if type(ca) == "boolean" then
+               if _tl_type(ca) == "boolean" then
                   ret = ret or c
                end
             end
@@ -10823,7 +10934,7 @@ a.types[i], b.types[i]), }
       for i = #self.st, 1, -1 do
          local scope = self.st[i]
          if scope.narrows then
-            for name, _ in pairs(scope.narrows) do
+            for name, _ in _tl_pairs(scope.narrows) do
                if not node or assigned_anywhere(name, node) then
                   self:widen_in_scope(i, name)
                end
@@ -10865,7 +10976,7 @@ a.types[i], b.types[i]), }
       self:add_var(nil, "@return", node.rets or a_type(node, "tuple", { tuple = {} }))
 
       if node.typeargs then
-         for _, t in ipairs(node.typeargs) do
+         for _, t in _tl_ipairs(node.typeargs) do
             local v = self:find_var(t.typearg, "check_only")
             if not v or not v.used_as_type then
                self.errs:add(t, "type argument '%s' is not used in function signature", t)
@@ -10905,8 +11016,8 @@ a.types[i], b.types[i]), }
       if last.typename == "tuple" then
 
          local lt = last.tuple
-         for _, v in ipairs(lt) do
-            table.insert(rt, v)
+         for _, v in _tl_ipairs(lt) do
+            _tl_table.insert(rt, v)
          end
          ret.is_va = last.is_va
       else
@@ -10930,10 +11041,10 @@ a.types[i], b.types[i]), }
             local ret = a_type(w, "tuple", { tuple = {} })
             local rt = ret.tuple
             for i = 1, n_vals do
-               table.insert(rt, vt[i])
+               _tl_table.insert(rt, vt[i])
             end
             for _ = n_vals + 1, wanted do
-               table.insert(rt, last)
+               _tl_table.insert(rt, last)
             end
             return ret
          end
@@ -10943,13 +11054,13 @@ a.types[i], b.types[i]), }
 
    function TypeChecker:match_all_record_field_names(node, a, field_names, errmsg)
       local t
-      for _, k in ipairs(field_names) do
+      for _, k in _tl_ipairs(field_names) do
          local f = a.fields[k]
          if not t then
             t = f
          else
             if not self:same_type(f, t) then
-               errmsg = errmsg .. string.format(" (types of fields '%s' and '%s' do not match)", field_names[1], k)
+               errmsg = errmsg .. _tl_string.format(" (types of fields '%s' and '%s' do not match)", field_names[1], k)
                t = nil
                break
             end
@@ -10963,8 +11074,8 @@ a.types[i], b.types[i]), }
    end
 
    function TypeChecker:type_check_index(anode, bnode, a, b)
-      assert(not (a.typename == "tuple"))
-      assert(not (b.typename == "tuple"))
+      _tl_assert(not (a.typename == "tuple"))
+      _tl_assert(not (b.typename == "tuple"))
 
       local ra = resolve_typedecl(self:to_structural(a))
       local rb = self:to_structural(b)
@@ -10979,7 +11090,7 @@ a.types[i], b.types[i]), }
 
       if ra.typename == "tupletable" and rb.typename == "integer" then
          if bnode.constnum then
-            if bnode.constnum >= 1 and bnode.constnum <= #ra.types and bnode.constnum == math.floor(bnode.constnum) then
+            if bnode.constnum >= 1 and bnode.constnum <= #ra.types and bnode.constnum == _tl_math.floor(bnode.constnum) then
                return ra.types[bnode.constnum]
             end
 
@@ -11028,7 +11139,7 @@ a.types[i], b.types[i]), }
                local t2 = shallow_copy_new_type(t)
                t2.args = shallow_copy_new_type(t.args)
                t2.args.tuple = shallow_copy_table(t2.args.tuple)
-               for i, p in ipairs(t2.args.tuple) do
+               for i, p in _tl_ipairs(t2.args.tuple) do
                   if p.typename == "self" then
                      t2.args.tuple[i] = a
                   end
@@ -11043,7 +11154,7 @@ a.types[i], b.types[i]), }
       elseif ra.fields then
          if rb.typename == "enum" then
             local field_names = sorted_keys(rb.enumset)
-            for _, k in ipairs(field_names) do
+            for _, k in _tl_ipairs(field_names) do
                if not ra.fields[k] then
                   errm, erra = "enum value '" .. k:gsub("%%", "%%%%") .. "' is not a field in %s", ra
                   break
@@ -11139,7 +11250,7 @@ a.types[i], b.types[i]), }
          if t.typename == "typedecl" then
             local def = t.def
             if def.typename == "nominal" then
-               assert(t.is_alias)
+               _tl_assert(t.is_alias)
                t = def.resolved
             else
                t = def
@@ -11155,8 +11266,8 @@ a.types[i], b.types[i]), }
       local def = t.def
       if def.typename == "generic" then
          typevals = {}
-         for _, a in ipairs(def.typeargs) do
-            table.insert(typevals, a_type(a, "typevar", {
+         for _, a in _tl_ipairs(def.typeargs) do
+            _tl_table.insert(typevals, a_type(a, "typevar", {
                typevar = a.typearg,
                constraint = a.constraint,
             }))
@@ -11195,7 +11306,7 @@ a.types[i], b.types[i]), }
                if found.typename == "typedecl" then
                   local def = found.def
                   if def.fields and def.fields[exp.e2.tk] then
-                     table.insert(t.names, exp.e2.tk)
+                     _tl_table.insert(t.names, exp.e2.tk)
                      local ft = def.fields[exp.e2.tk]
                      if ft.typename == "typedecl" then
                         t.found = ft
@@ -11227,7 +11338,7 @@ a.types[i], b.types[i]), }
       setmetatable(IsFact, {
          __call = function(_, fact)
             fact.fact = "is"
-            assert(fact.w)
+            _tl_assert(fact.w)
             return setmetatable(fact, IsFact_mt)
          end,
       })
@@ -11241,7 +11352,7 @@ a.types[i], b.types[i]), }
       setmetatable(EqFact, {
          __call = function(_, fact)
             fact.fact = "=="
-            assert(fact.w)
+            _tl_assert(fact.w)
             return setmetatable(fact, EqFact_mt)
          end,
       })
@@ -11331,9 +11442,9 @@ a.types[i], b.types[i]), }
          end
          if t1.typename == "union" then
             local out = {}
-            for _, t in ipairs(t1.types) do
+            for _, t in _tl_ipairs(t1.types) do
                if self:is_a(t, t2) then
-                  table.insert(out, t)
+                  _tl_table.insert(out, t)
                end
             end
             if #out > 0 then
@@ -11371,16 +11482,16 @@ a.types[i], b.types[i]), }
          t2 = self:resolve_if_union(t2)
          local t2types = t2.typename == "union" and t2.types or { t2 }
 
-         for _, at in ipairs(t1.types) do
+         for _, at in _tl_ipairs(t1.types) do
             local not_present = true
-            for _, bt in ipairs(t2types) do
+            for _, bt in _tl_ipairs(t2types) do
                if self:same_type(at, bt) then
                   not_present = false
                   break
                end
             end
             if not_present then
-               table.insert(types, at)
+               _tl_table.insert(types, at)
             end
          end
 
@@ -11403,7 +11514,7 @@ a.types[i], b.types[i]), }
 
       not_facts = function(self, fs)
          local ret = {}
-         for var, f in pairs(fs) do
+         for var, f in _tl_pairs(fs) do
             local typ = self:find_var_type(f.var, "check_only")
 
             if not typ then
@@ -11412,15 +11523,15 @@ a.types[i], b.types[i]), }
 
                ret[var] = EqFact({ var = var, typ = typ, w = f.w, no_infer = true })
             elseif typ.typename == "typevar" then
-               assert(f.fact == "is")
+               _tl_assert(f.fact == "is")
 
                ret[var] = EqFact({ var = var, typ = typ, w = f.w, no_infer = true })
             elseif not self:is_a(f.typ, typ) then
-               assert(f.fact == "is")
+               _tl_assert(f.fact == "is")
                self.errs:add_warning("branch", f.w, f.var .. " (of type %s) can never be a %s", show_type(typ), show_type(f.typ))
                ret[var] = EqFact({ var = var, typ = a_type(f.w, "invalid", {}), w = f.w, no_infer = f.no_infer })
             else
-               assert(f.fact == "is")
+               _tl_assert(f.fact == "is")
                ret[var] = IsFact({ var = var, typ = subtract_types(self, f.w, typ, f.typ), w = f.w, no_infer = f.no_infer })
             end
          end
@@ -11450,7 +11561,7 @@ a.types[i], b.types[i]), }
       or_facts = function(_self, fs1, fs2)
          local ret = {}
 
-         for var, f in pairs(fs2) do
+         for var, f in _tl_pairs(fs2) do
             if fs1[var] then
                local united = unite_types(f.w, f.typ, fs1[var].typ)
                if fs1[var].fact == "is" and f.fact == "is" then
@@ -11468,7 +11579,7 @@ a.types[i], b.types[i]), }
          local ret = {}
          local has = {}
 
-         for var, f in pairs(fs1) do
+         for var, f in _tl_pairs(fs1) do
             local rt
             local ctor = EqFact
             if fs2[var] then
@@ -11484,7 +11595,7 @@ a.types[i], b.types[i]), }
             has[ff.fact] = true
          end
 
-         for var, f in pairs(fs2) do
+         for var, f in _tl_pairs(fs2) do
             if not fs1[var] then
                ret[var] = EqFact({ var = var, typ = f.typ, w = f.w, no_infer = f.no_infer })
                has["=="] = true
@@ -11492,7 +11603,7 @@ a.types[i], b.types[i]), }
          end
 
          if has["is"] and has["=="] then
-            for _, f in pairs(ret) do
+            for _, f in _tl_pairs(ret) do
                f.fact = "=="
             end
          end
@@ -11543,7 +11654,7 @@ a.types[i], b.types[i]), }
 
          local facts = eval_fact(self, known)
 
-         for v, f in pairs(facts) do
+         for v, f in _tl_pairs(facts) do
             if f.typ.typename == "invalid" then
                self.errs:add(w, "cannot resolve a type for " .. v .. " here")
             end
@@ -11560,16 +11671,16 @@ a.types[i], b.types[i]), }
          local real_eval_fact = eval_fact
          eval_fact = function(self, known)
             eval_indent = eval_indent + 1
-            io.stderr:write(("   "):rep(eval_indent))
-            io.stderr:write("eval fact: ", tostring(known), "\n")
+            _tl_io.stderr:write(("   "):rep(eval_indent))
+            _tl_io.stderr:write("eval fact: ", tostring(known), "\n")
             local facts = real_eval_fact(self, known)
             if facts then
-               for _, k in ipairs(sorted_keys(facts)) do
+               for _, k in _tl_ipairs(sorted_keys(facts)) do
                   local f = facts[k]
-                  io.stderr:write(("   "):rep(eval_indent), "=> ", tostring(f), "\n")
+                  _tl_io.stderr:write(("   "):rep(eval_indent), "=> ", tostring(f), "\n")
                end
             else
-               io.stderr:write(("   "):rep(eval_indent), "=> .\n")
+               _tl_io.stderr:write(("   "):rep(eval_indent), "=> .\n")
             end
             eval_indent = eval_indent - 1
             return facts
@@ -11582,7 +11693,7 @@ a.types[i], b.types[i]), }
          local scope = self.st[i]
          local uses = scope.pending_nominals and scope.pending_nominals[name]
          if uses then
-            for _, t in ipairs(uses) do
+            for _, t in _tl_ipairs(uses) do
                self:resolve_nominal(t)
             end
             scope.pending_nominals[name] = nil
@@ -11600,7 +11711,7 @@ a.types[i], b.types[i]), }
          return a_type(node, "tuple", { tuple = { bool } })
       end
 
-      local ftype = table.remove(b.tuple, 1)
+      local ftype = _tl_table.remove(b.tuple, 1)
 
 
 
@@ -11611,7 +11722,7 @@ a.types[i], b.types[i]), }
       if isx then
          base_nargs = 2
          local arg2 = node.e2[2]
-         local msgh = table.remove(b.tuple, 1)
+         local msgh = _tl_table.remove(b.tuple, 1)
          local msgh_type = a_function(arg2, {
             min_arity = self.feat_arity and 1 or 0,
             args = a_type(arg2, "tuple", { tuple = { a_type(arg2, "any", {}) } }),
@@ -11620,7 +11731,7 @@ a.types[i], b.types[i]), }
          self:assert_is_a(arg2, msgh, msgh_type, "in message handler")
       end
       for i = base_nargs + 1, #node.e2 do
-         table.insert(fe2, node.e2[i])
+         _tl_table.insert(fe2, node.e2[i])
       end
       local fnode = node_at(node, {
          kind = "op",
@@ -11632,7 +11743,7 @@ a.types[i], b.types[i]), }
       if rets.typename == "invalid" then
          return rets
       end
-      table.insert(rets.tuple, 1, bool)
+      _tl_table.insert(rets.tuple, 1, bool)
       return rets
    end
 
@@ -11762,10 +11873,10 @@ a.types[i], b.types[i]), }
 
          if c == "(" and peek == ")" then
 
-            table.insert(results, a_type(node, "integer", {}))
+            _tl_table.insert(results, a_type(node, "integer", {}))
             i = i + 2
          elseif c == "(" then
-            table.insert(results, a_type(node, "string", {}))
+            _tl_table.insert(results, a_type(node, "string", {}))
             unclosed = unclosed + 1
             i = i + 1
          elseif c == ")" then
@@ -11805,11 +11916,11 @@ a.types[i], b.types[i]), }
             return nil, "missing pattern specifier at end"
          end
          if c:match("[AaEefGg]") then
-            table.insert(results, a_type(node, "number", {}))
+            _tl_table.insert(results, a_type(node, "number", {}))
          elseif c:match("[cdiouXx]") then
-            table.insert(results, a_type(node, "integer", {}))
+            _tl_table.insert(results, a_type(node, "integer", {}))
          elseif c == "q" then
-            table.insert(results,
+            _tl_table.insert(results,
             a_type(node, "union", { types = {
                a_type(node, "string", {}),
                a_type(node, "number", {}),
@@ -11819,7 +11930,7 @@ a.types[i], b.types[i]), }
             } }))
 
          elseif c == "p" or c == "s" then
-            table.insert(results, a_type(node, "any", {}))
+            _tl_table.insert(results, a_type(node, "any", {}))
          elseif c == "%" then
 
          else
@@ -11887,7 +11998,7 @@ a.types[i], b.types[i]), }
             if skip_next then
                skip_next = false
             else
-               table.insert(results, to_add)
+               _tl_table.insert(results, to_add)
             end
          end
       end
@@ -11961,7 +12072,7 @@ a.types[i], b.types[i]), }
             return a_type(node, "tuple", { tuple = { a_type(node, "any", {}) } })
          end
 
-         local module_name = assert(node.e2[1].conststr)
+         local module_name = _tl_assert(node.e2[1].conststr)
          local tc_opts = {
             feat_lax = self.feat_lax and "on" or "off",
             feat_arity = self.feat_arity and "on" or "off",
@@ -12011,7 +12122,7 @@ a.types[i], b.types[i]), }
                end
             end
 
-            table.insert(items, 1, a_type(node, "string", {}))
+            _tl_table.insert(items, 1, a_type(node, "string", {}))
 
             if #items ~= #b.tuple then
                return self.errs:invalid_at(node, "wrong number of arguments (given " .. #b.tuple .. ", expects " .. #items .. ")")
@@ -12045,7 +12156,7 @@ a.types[i], b.types[i]), }
                end
             end
 
-            table.insert(items, a_type(node, "integer", {}))
+            _tl_table.insert(items, a_type(node, "integer", {}))
 
 
             rets = a_type(node, "tuple", { tuple = items })
@@ -12074,7 +12185,7 @@ a.types[i], b.types[i]), }
                end
             end
 
-            table.insert(items, 1, a_type(node, "string", {}))
+            _tl_table.insert(items, 1, a_type(node, "string", {}))
 
             if #items ~= #b.tuple then
                return self.errs:invalid_at(node, "wrong number of arguments (given " .. #b.tuple .. ", expects " .. #items .. ")")
@@ -12140,8 +12251,8 @@ a.types[i], b.types[i]), }
                end
             end
 
-            table.insert(items, 1, a_type(pat, "integer", {}))
-            table.insert(items, 1, a_type(pat, "integer", {}))
+            _tl_table.insert(items, 1, a_type(pat, "integer", {}))
+            _tl_table.insert(items, 1, a_type(pat, "integer", {}))
 
 
             rets = a_type(node, "tuple", { tuple = items })
@@ -12267,7 +12378,7 @@ a.types[i], b.types[i]), }
 
    function TypeChecker:type_check_funcall(node, a, b, argdelta)
       if node.e1.op and node.e1.op.op == ":" then
-         table.insert(b.tuple, 1, node.e1.receiver)
+         _tl_table.insert(b.tuple, 1, node.e1.receiver)
          argdelta = -1
       else
          argdelta = argdelta or 0
@@ -12306,7 +12417,7 @@ a.types[i], b.types[i]), }
 
    local function set_expected_types_to_decltuple(self, node, children)
       local decltuple = node.kind == "assignment" and children[1] or node.decltuple
-      assert(decltuple.typename == "tuple")
+      _tl_assert(decltuple.typename == "tuple")
       local decls = decltuple.tuple
       if decls and node.exps then
          local ndecl = #decls
@@ -12318,7 +12429,7 @@ a.types[i], b.types[i]), }
                if i == nexps and ndecl > nexps and node_is_funcall(node.exps[i]) then
                   typ = a_type(node, "tuple", { tuple = {} })
                   for a = i, ndecl do
-                     table.insert(typ.tuple, decls[a])
+                     _tl_table.insert(typ.tuple, decls[a])
                   end
                end
                node.exps[i].expected = typ
@@ -12337,7 +12448,7 @@ a.types[i], b.types[i]), }
    end
 
    local function is_positive_int(n)
-      return n and n >= 1 and math.floor(n) == n
+      return n and n >= 1 and _tl_math.floor(n) == n
    end
 
    local function infer_table_literal(self, node, children)
@@ -12363,7 +12474,7 @@ a.types[i], b.types[i]), }
 
       local keys, values
 
-      for i, child in ipairs(children) do
+      for i, child in _tl_ipairs(children) do
          local ck = child.kname
          local cktype = child.ktype
          local key = ck
@@ -12386,7 +12497,7 @@ a.types[i], b.types[i]), }
                field_order = {}
             end
             fields[ck] = uvtype
-            table.insert(field_order, ck)
+            _tl_table.insert(field_order, ck)
          elseif is_numeric_type(cktype) then
             is_array = true
             if not is_not_tuple then
@@ -12400,7 +12511,7 @@ a.types[i], b.types[i]), }
                local cv = child.vtype
                if i == #children and cv.typename == "tuple" then
 
-                  for _, c in ipairs(cv.tuple) do
+                  for _, c in _tl_ipairs(cv.tuple) do
                      elements = self:expand_type(node, elements, c)
                      types[last_array_idx] = resolve_tuple(c)
                      last_array_idx = last_array_idx + 1
@@ -12456,7 +12567,7 @@ self:expand_type(node, values, elements) })
 
       elseif is_record and is_map then
          if keys.typename == "string" then
-            for _, fname in ipairs(field_order) do
+            for _, fname in _tl_ipairs(field_order) do
                values = self:expand_type(node, values, fields[fname])
             end
             t = a_type(node, "map", { keys = keys, values = values })
@@ -12467,7 +12578,7 @@ self:expand_type(node, values, elements) })
          local pure_array = true
          if not is_not_tuple then
             local last_t
-            for _, current_t in pairs(types) do
+            for _, current_t in _tl_pairs(types) do
                if last_t then
                   if not self:same_type(last_t, current_t) then
                      pure_array = false
@@ -12568,7 +12679,7 @@ self:expand_type(node, values, elements) })
                if not valnode.is_total then
                   local missing = ""
                   if valnode.missing then
-                     missing = " (missing: " .. table.concat(valnode.missing, ", ") .. ")"
+                     missing = " (missing: " .. _tl_table.concat(valnode.missing, ", ") .. ")"
                   end
                   local ri = self:to_structural(infertype)
                   if ri.typename == "map" then
@@ -12679,7 +12790,7 @@ self:expand_type(node, values, elements) })
    local function total_check_key(key, seen_keys, is_total, missing)
       if not seen_keys[key] then
          missing = missing or {}
-         table.insert(missing, tostring(key))
+         _tl_table.insert(missing, tostring(key))
          return false, missing
       end
       return is_total, missing
@@ -12688,7 +12799,7 @@ self:expand_type(node, values, elements) })
    local function total_record_check(t, seen_keys)
       local is_total = true
       local missing
-      for _, key in ipairs(t.field_order) do
+      for _, key in _tl_ipairs(t.field_order) do
          local ftype = t.fields[key]
          if not (ftype.typename == "typedecl" or (ftype.typename == "function" and ftype.is_record_function)) then
             is_total, missing = total_check_key(key, seen_keys, is_total, missing)
@@ -12701,11 +12812,11 @@ self:expand_type(node, values, elements) })
       local is_total = true
       local missing
       if keys.typename == "enum" then
-         for _, key in ipairs(sorted_keys(keys.enumset)) do
+         for _, key in _tl_ipairs(sorted_keys(keys.enumset)) do
             is_total, missing = total_check_key(key, seen_keys, is_total, missing)
          end
       elseif keys.typename == "boolean" then
-         for _, key in ipairs({ true, false }) do
+         for _, key in _tl_ipairs({ true, false }) do
             is_total, missing = total_check_key(key, seen_keys, is_total, missing)
          end
       else
@@ -12828,7 +12939,7 @@ self:expand_type(node, values, elements) })
       ["local_declaration"] = {
          before = function(self, node)
             if self.collector then
-               for _, var in ipairs(node.vars) do
+               for _, var in _tl_ipairs(node.vars) do
                   self.collector.reserve_symbol_list_slot(var)
                end
             end
@@ -12839,7 +12950,7 @@ self:expand_type(node, values, elements) })
 
             local encountered_close = false
             local infertypes = get_assignment_values(node, valtuple, #node.vars)
-            for i, var in ipairs(node.vars) do
+            for i, var in _tl_ipairs(node.vars) do
                if var.attribute == "close" then
                   if self.gen_target == "5.4" then
                      if encountered_close then
@@ -12862,7 +12973,7 @@ self:expand_type(node, values, elements) })
                   end
                end
 
-               assert(var)
+               _tl_assert(var)
                self:add_var(var, var.tk, t, var.attribute, is_localizing_a_variable(node, i) and "localizing")
                if var.elide_type then
                   self.errs:add_warning("hint", node, "hint: consider using 'local type' instead")
@@ -12897,7 +13008,7 @@ self:expand_type(node, values, elements) })
             local valtuple = children[3]
 
             local infertypes = get_assignment_values(node, valtuple, #node.vars)
-            for i, var in ipairs(node.vars) do
+            for i, var in _tl_ipairs(node.vars) do
                local _, t, is_inferred = self:determine_declaration_type(var, node, infertypes, i)
 
                if var.attribute == "close" then
@@ -12918,12 +13029,12 @@ self:expand_type(node, values, elements) })
          before_exp = set_expected_types_to_decltuple,
          after = function(self, node, children)
             local vartuple = children[1]
-            assert(vartuple.typename == "tuple")
+            _tl_assert(vartuple.typename == "tuple")
             local vartypes = vartuple.tuple
             local valtuple = children[3]
-            assert(valtuple.typename == "tuple")
+            _tl_assert(valtuple.typename == "tuple")
             local valtypes = get_assignment_values(node, valtuple, #vartypes)
-            for i, vartype in ipairs(vartypes) do
+            for i, vartype in _tl_ipairs(vartypes) do
                local varnode = node.vars[i]
                local varname = varnode.tk
                local valtype = valtypes.tuple[i]
@@ -12966,7 +13077,7 @@ self:expand_type(node, values, elements) })
             end
 
             local all_return = true
-            for _, b in ipairs(node.if_blocks) do
+            for _, b in _tl_ipairs(node.if_blocks) do
                if not b.block_returns then
                   all_return = false
                   break
@@ -13065,7 +13176,7 @@ self:expand_type(node, values, elements) })
                local scope = self.st[#self.st]
                scope.pending_labels = scope.pending_labels or {}
                scope.pending_labels[label_id] = scope.pending_labels[label_id] or {}
-               table.insert(scope.pending_labels[label_id], node)
+               _tl_table.insert(scope.pending_labels[label_id], node)
             end
 
             return NONE
@@ -13086,7 +13197,7 @@ self:expand_type(node, values, elements) })
          end,
          before_statements = function(self, node, children)
             local exptuple = children[2]
-            assert(exptuple.typename == "tuple")
+            _tl_assert(exptuple.typename == "tuple")
             local exptypes = exptuple.tuple
 
             local exp1 = node.exps[1]
@@ -13117,7 +13228,7 @@ self:expand_type(node, values, elements) })
 
                local last
                local rets = exp1type.rets
-               for i, v in ipairs(node.vars) do
+               for i, v in _tl_ipairs(node.vars) do
                   local r = rets.tuple[i]
                   if not r then
                      if rets.is_va then
@@ -13168,14 +13279,14 @@ self:expand_type(node, values, elements) })
          before = function(self, node)
             local rets = self:find_var_type("@return")
             if rets and rets.typename == "tuple" then
-               for i, exp in ipairs(node.exps) do
+               for i, exp in _tl_ipairs(node.exps) do
                   exp.expected = rets.tuple[i]
                end
             end
          end,
          after = function(self, node, children)
             local got = children[1]
-            assert(got.typename == "tuple")
+            _tl_assert(got.typename == "tuple")
             local got_t = got.tuple
             local n_got = #got_t
 
@@ -13226,7 +13337,7 @@ self:expand_type(node, values, elements) })
                   local w = (node.exps[i] and node.exps[i].x) and
                   node.exps[i] or
                   node.exps
-                  assert(w and w.x)
+                  _tl_assert(w and w.x)
                   self:assert_is_a(w, got_t[i], e, what)
                end
             end
@@ -13238,7 +13349,7 @@ self:expand_type(node, values, elements) })
          after = function(self, node, children)
             local tuple = flat_tuple(node, children)
 
-            for i, t in ipairs(tuple.tuple) do
+            for i, t in _tl_ipairs(tuple.tuple) do
                local ok, err = ensure_not_abstract(t, node[i])
                if not ok then
                   self.errs:add(node[i], err)
@@ -13262,27 +13373,27 @@ self:expand_type(node, values, elements) })
                end
 
                if decltype.typename == "tupletable" then
-                  for _, child in ipairs(node) do
+                  for _, child in _tl_ipairs(node) do
                      local n = child.key.constnum
                      if n and is_positive_int(n) then
                         child.value.expected = decltype.types[n]
                      end
                   end
                elseif decltype.elements then
-                  for _, child in ipairs(node) do
+                  for _, child in _tl_ipairs(node) do
                      if child.key.constnum then
                         child.value.expected = decltype.elements
                      end
                   end
                elseif decltype.typename == "map" then
-                  for _, child in ipairs(node) do
+                  for _, child in _tl_ipairs(node) do
                      child.key.expected = decltype.keys
                      child.value.expected = decltype.values
                   end
                end
 
                if decltype.fields then
-                  for _, child in ipairs(node) do
+                  for _, child in _tl_ipairs(node) do
                      if child.key.conststr then
                         child.value.expected = decltype.fields[child.key.conststr]
                      end
@@ -13313,7 +13424,7 @@ self:expand_type(node, values, elements) })
                local single_table_type
                local single_table_rt
 
-               for _, t in ipairs(decltype.types) do
+               for _, t in _tl_ipairs(decltype.types) do
                   local rt = self:to_structural(t)
                   if is_lua_table_type(rt) then
                      if single_table_type then
@@ -13349,7 +13460,7 @@ self:expand_type(node, values, elements) })
 
             local seen_keys = {}
 
-            for i, child in ipairs(children) do
+            for i, child in _tl_ipairs(children) do
                local cvtype = resolve_tuple(child.vtype)
                local ck = child.kname
                local cktype = child.ktype
@@ -13383,7 +13494,7 @@ self:expand_type(node, values, elements) })
                   local cv = child.vtype
                   if cv.typename == "tuple" and i == #children and node[i].key_parsed == "implicit" then
 
-                     for ti, tt in ipairs(cv.tuple) do
+                     for ti, tt in _tl_ipairs(cv.tuple) do
                         self:assert_is_a(node[i], tt, decltype.elements, node, "expected an array: at index " .. tostring(i + ti - 1))
                      end
                   else
@@ -13457,16 +13568,16 @@ self:expand_type(node, values, elements) })
          end,
          before_statements = function(self, node, children)
             local args = children[2]
-            assert(args.typename == "tuple")
+            _tl_assert(args.typename == "tuple")
 
             self:add_internal_function_variables(node, args)
             self:add_function_definition_for_recursion(node, args, self.feat_arity)
          end,
          after = function(self, node, children)
             local args = children[2]
-            assert(args.typename == "tuple")
+            _tl_assert(args.typename == "tuple")
             local rets = children[3]
-            assert(rets.typename == "tuple")
+            _tl_assert(rets.typename == "tuple")
 
             self:end_function_scope(node)
 
@@ -13490,9 +13601,9 @@ self:expand_type(node, values, elements) })
          end,
          after = function(self, node, children)
             local args = children[2]
-            assert(args.typename == "tuple")
+            _tl_assert(args.typename == "tuple")
             local rets = children[3]
-            assert(rets.typename == "tuple")
+            _tl_assert(rets.typename == "tuple")
 
             self:end_function_scope(node)
 
@@ -13528,16 +13639,16 @@ self:expand_type(node, values, elements) })
          end,
          before_statements = function(self, node, children)
             local args = children[2]
-            assert(args.typename == "tuple")
+            _tl_assert(args.typename == "tuple")
 
             self:add_internal_function_variables(node, args)
             self:add_function_definition_for_recursion(node, args, self.feat_arity)
          end,
          after = function(self, node, children)
             local args = children[2]
-            assert(args.typename == "tuple")
+            _tl_assert(args.typename == "tuple")
             local rets = children[3]
-            assert(rets.typename == "tuple")
+            _tl_assert(rets.typename == "tuple")
 
             self:end_function_scope(node)
             if node.is_predeclared_local_function then
@@ -13563,7 +13674,7 @@ self:expand_type(node, values, elements) })
 
 
             if rtype.typename == "generic" then
-               for _, typ in ipairs(rtype.typeargs) do
+               for _, typ in _tl_ipairs(rtype.typeargs) do
                   self:add_var(nil, typ.typearg, a_type(typ, "typearg", {
                      typearg = typ.typearg,
                      constraint = typ.constraint,
@@ -13573,9 +13684,9 @@ self:expand_type(node, values, elements) })
          end,
          before_statements = function(self, node, children)
             local args = children[3]
-            assert(args.typename == "tuple")
+            _tl_assert(args.typename == "tuple")
             local rets = children[4]
-            assert(rets.typename == "tuple")
+            _tl_assert(rets.typename == "tuple")
 
             local t = children[1]
             local rtype = self:to_structural(resolve_typedecl(t))
@@ -13668,7 +13779,7 @@ self:expand_type(node, values, elements) })
 
 
                   rtype.fields[node.name.tk] = fn_type
-                  table.insert(rtype.field_order, node.name.tk)
+                  _tl_table.insert(rtype.field_order, node.name.tk)
 
                   if self.collector then
                      self.env.reporter:add_field(rtype, node.name.tk, fn_type)
@@ -13701,7 +13812,7 @@ self:expand_type(node, values, elements) })
 
             local expected = node.expected
             if expected and expected.typename == "function" then
-               for i, t in ipairs(expected.args.tuple) do
+               for i, t in _tl_ipairs(expected.args.tuple) do
                   if node.args[i] then
                      node.args[i].expected = t
                   end
@@ -13710,15 +13821,15 @@ self:expand_type(node, values, elements) })
          end,
          before_statements = function(self, node, children)
             local args = children[1]
-            assert(args.typename == "tuple")
+            _tl_assert(args.typename == "tuple")
 
             self:add_internal_function_variables(node, args)
          end,
          after = function(self, node, children)
             local args = children[1]
-            assert(args.typename == "tuple")
+            _tl_assert(args.typename == "tuple")
             local rets = children[2]
-            assert(rets.typename == "tuple")
+            _tl_assert(rets.typename == "tuple")
 
             self:end_function_scope(node)
 
@@ -13736,15 +13847,15 @@ self:expand_type(node, values, elements) })
          end,
          before_exp = function(self, node, children)
             local args = children[1]
-            assert(args.typename == "tuple")
+            _tl_assert(args.typename == "tuple")
 
             self:add_internal_function_variables(node, args)
          end,
          after = function(self, node, children)
             local args = children[1]
-            assert(args.typename == "tuple")
+            _tl_assert(args.typename == "tuple")
             local rets = children[2]
-            assert(rets.typename == "tuple")
+            _tl_assert(rets.typename == "tuple")
 
             self:end_function_scope(node)
             return wrap_generic_if_typeargs(node.typeargs, a_function(node, {
@@ -13816,7 +13927,7 @@ self:expand_type(node, values, elements) })
                   end
                   local e1args = e1type.args.tuple
                   local at = argdelta
-                  for _, typ in ipairs(e1args) do
+                  for _, typ in _tl_ipairs(e1args) do
                      at = at + 1
                      if node.e2[at] then
                         node.e2[at].expected = self:infer_at(node.e2[at], typ)
@@ -13860,7 +13971,7 @@ self:expand_type(node, values, elements) })
                      self.errs:add_unknown_dot(node, node.e1.e1.tk .. "." .. node.e1.e2.tk)
                   end
                end
-               assert(gb.typename == "tuple")
+               _tl_assert(gb.typename == "tuple")
                local t = self:type_check_funcall(node, ua, gb)
                return t
 
@@ -13900,7 +14011,7 @@ self:expand_type(node, values, elements) })
             if node.op.op == "." then
                node.receiver = ua
 
-               assert(node.e2.kind == "identifier")
+               _tl_assert(node.e2.kind == "identifier")
                local bnode = node_at(node.e2, {
                   tk = node.e2.tk,
                   kind = "string",
@@ -13908,13 +14019,12 @@ self:expand_type(node, values, elements) })
                local btype = a_type(node.e2, "string", { literal = node.e2.tk })
                local t = self:type_check_index(node.e1, bnode, ua, btype)
 
-               if t.needs_compat and self.gen_compat ~= "off" then
+               if t.needs_compat and node.e1.compat_ref == node.e1.tk and self.gen_compat ~= "off" then
 
                   if node.e1.kind == "variable" and node.e2.kind == "identifier" then
                      local key = node.e1.tk .. "." .. node.e2.tk
                      node.kind = "variable"
-                     node.tk = "_tl_" .. node.e1.tk .. "_" .. node.e2.tk
-                     self.all_needs_compat[key] = true
+                     node.compat_ref = key
                   end
                end
 
@@ -13926,31 +14036,20 @@ self:expand_type(node, values, elements) })
             end
 
             if node.op.op == "is" then
-               local add_type = false
-               if rb.typename == "integer" then
-                  self.all_needs_compat["math"] = true
-               elseif not (rb.typename == "nil") then
-                  add_type = true
-               end
                if ra.typename == "typedecl" then
                   self.errs:add(node, "can only use 'is' on variables, not types")
                elseif node.e1.kind == "variable" then
-                  local has_meta
                   if rb.typename == "union" then
-                     has_meta = convert_is_of_union_to_or_of_is(self, node, ra, rb)
+                     convert_is_of_union_to_or_of_is(self, node, ra, rb)
                   else
-                     local _, meta = self:check_metamethod(node, "__is", ra, resolve_typedecl(rb), ua, ub)
+                     self:check_metamethod(node, "__is", ra, resolve_typedecl(rb), ua, ub)
                      node.known = IsFact({ var = node.e1.tk, typ = ub, w = node })
-                     has_meta = not not meta
-                  end
-                  if has_meta then
-                     add_type = false
+                     if not node.expanded then
+                        mark_runtime_type(self, node, ub)
+                     end
                   end
                else
                   self.errs:add(node, "can only use 'is' on variables")
-               end
-               if add_type then
-                  self.all_needs_compat["type"] = true
                end
                return a_type(node, "boolean", {})
             end
@@ -14073,7 +14172,7 @@ self:expand_type(node, values, elements) })
 
             if node.op.op == "==" or node.op.op == "~=" then
                if is_lua_table_type(ra) and is_lua_table_type(rb) then
-                  self:check_metamethod(node, binop_to_metamethod[node.op.op], ra, rb, ua, ub)
+                  self:check_metamethod(node, "__eq", ra, rb, ua, ub)
                end
 
                if ra.typename == "enum" and rb.typename == "string" then
@@ -14120,7 +14219,7 @@ self:expand_type(node, values, elements) })
 
                if not t and ra.fields then
                   if ra.interface_list then
-                     for _, iface in ipairs(ra.interface_list) do
+                     for _, iface in _tl_ipairs(ra.interface_list) do
                         if types_op[iface.typename] then
                            t = a_type(node, types_op[iface.typename], {})
                            break
@@ -14139,10 +14238,8 @@ self:expand_type(node, values, elements) })
 
                if node.op.op == "~" and self.gen_target == "5.1" then
                   if meta_on_operator then
-                     self.all_needs_compat["mt"] = true
-                     convert_node_to_compat_mt_call(node, unop_to_metamethod[node.op.op], 1, node.e1)
+                     convert_node_to_compat_mt_call(node, unop_to_metamethod[node.op.op], 0, node.e1)
                   else
-                     self.all_needs_compat["bit32"] = true
                      convert_node_to_compat_call(node, "bit32", "bnot", node.e1)
                   end
                end
@@ -14208,18 +14305,15 @@ self:expand_type(node, values, elements) })
 
                if node.op.op == "//" and self.gen_target == "5.1" then
                   if meta_on_operator then
-                     self.all_needs_compat["mt"] = true
                      convert_node_to_compat_mt_call(node, "__idiv", meta_on_operator, node.e1, node.e2)
                   else
                      local div = node_at(node, { kind = "op", op = an_operator(node, 2, "/"), e1 = node.e1, e2 = node.e2 })
-                     convert_node_to_compat_call(node, "math", "floor", div)
+                     convert_node_to_compat_call(node, "floor", nil, div)
                   end
                elseif bit_operators[node.op.op] and self.gen_target == "5.1" then
                   if meta_on_operator then
-                     self.all_needs_compat["mt"] = true
                      convert_node_to_compat_mt_call(node, binop_to_metamethod[node.op.op], meta_on_operator, node.e1, node.e2)
                   else
-                     self.all_needs_compat["bit32"] = true
                      convert_node_to_compat_call(node, "bit32", bit_operators[node.op.op], node.e1, node.e2)
                   end
                end
@@ -14254,7 +14348,12 @@ self:expand_type(node, values, elements) })
                t, node.attribute = self:simulate_g()
             else
                local use = node.is_lvalue and "lvalue" or "use"
-               t, node.attribute = self:find_var_type(node.tk, use)
+               local vt, attribute, _, compat = self:find_var_type(node.tk, use)
+               t = vt
+               node.attribute = attribute
+               if compat and self.gen_compat ~= "off" then
+                  node.compat_ref = node.tk
+               end
             end
             if not t then
                if self.feat_lax then
@@ -14416,7 +14515,7 @@ self:expand_type(node, values, elements) })
                   self.errs:add(fields[fname], what .. " '" .. fname .. "' does not match definition in interface %s", named)
                end
             else
-               table.insert(field_order, fname)
+               _tl_table.insert(field_order, fname)
                if ftype.typename == "typedecl" then
                   fields[fname] = ftype
                else
@@ -14428,11 +14527,11 @@ self:expand_type(node, values, elements) })
 
       local function collect_interfaces(self, list, t, seen)
          if t.interface_list then
-            for _, iface in ipairs(t.interface_list) do
+            for _, iface in _tl_ipairs(t.interface_list) do
                if iface.typename == "nominal" then
                   local ri = self:resolve_nominal(iface)
                   if ri.typename == "interface" then
-                     table.insert(list, iface)
+                     _tl_table.insert(list, iface)
                      if ri.interfaces_expanded and not seen[ri] then
                         seen[ri] = true
                         collect_interfaces(self, list, ri, seen)
@@ -14443,7 +14542,7 @@ self:expand_type(node, values, elements) })
                else
                   if not seen[iface] then
                      seen[iface] = true
-                     table.insert(list, iface)
+                     _tl_table.insert(list, iface)
                   end
                end
             end
@@ -14459,10 +14558,10 @@ self:expand_type(node, values, elements) })
 
          t.interface_list = collect_interfaces(self, {}, t, {})
 
-         for _, iface in ipairs(t.interface_list) do
+         for _, iface in _tl_ipairs(t.interface_list) do
             if iface.typename == "nominal" then
                local ri = self:resolve_nominal(iface)
-               assert(ri.typename == "interface")
+               _tl_assert(ri.typename == "interface")
                add_interface_fields(self, t.fields, t.field_order, ri, iface)
                if ri.meta_fields then
                   t.meta_fields = t.meta_fields or {}
@@ -14489,7 +14588,7 @@ self:expand_type(node, values, elements) })
          if ftype.typename == "typedecl" then
             local def = ftype.def
             if def.typename == "nominal" then
-               assert(ftype.is_alias)
+               _tl_assert(ftype.is_alias)
                self:resolve_nominal(def)
             end
             self:add_var(nil, fname, ftype)
@@ -14584,7 +14683,7 @@ self:expand_type(node, values, elements) })
             after = function(self, typ, children)
                local i = 1
                if typ.interface_list then
-                  for j, _ in ipairs(typ.interface_list) do
+                  for j, _ in _tl_ipairs(typ.interface_list) do
                      local iface = children[i]
                      if iface.typename == "array" then
                         typ.interface_list[j] = iface
@@ -14610,7 +14709,7 @@ self:expand_type(node, values, elements) })
                   if ftype.typename == "function" then
                      if ftype.macroexp then
                         fmacros = fmacros or {}
-                        table.insert(fmacros, ftype)
+                        _tl_table.insert(fmacros, ftype)
                      end
 
                      if ftype.is_method then
@@ -14637,7 +14736,7 @@ self:expand_type(node, values, elements) })
                   if ftype.typename == "function" then
                      if ftype.macroexp then
                         fmacros = fmacros or {}
-                        table.insert(fmacros, ftype)
+                        _tl_table.insert(fmacros, ftype)
                      end
                      ftype.is_method = metamethod_is_method[name]
                   end
@@ -14656,7 +14755,7 @@ self:expand_type(node, values, elements) })
                end
 
                if fmacros then
-                  for _, t in ipairs(fmacros) do
+                  for _, t in _tl_ipairs(fmacros) do
                      local macroexp_type = recurse_node(self, t.macroexp, visit_node, visit_type)
 
                      self:check_macroexp_arg_use(t.macroexp)
@@ -14730,7 +14829,7 @@ self:expand_type(node, values, elements) })
                   local scope = self.st[#self.st]
                   scope.pending_nominals = scope.pending_nominals or {}
                   scope.pending_nominals[name] = scope.pending_nominals[name] or {}
-                  table.insert(scope.pending_nominals[name], typ)
+                  _tl_table.insert(scope.pending_nominals[name], typ)
                end
                return typ
             end,
@@ -14869,7 +14968,6 @@ self:expand_type(node, values, elements) })
             },
          },
          errs = Errors.new(filename),
-         all_needs_compat = {},
          dependencies = {},
          subtype_relations = TypeChecker.subtype_relations,
          eqtype_relations = TypeChecker.eqtype_relations,
@@ -14946,7 +15044,7 @@ self:expand_type(node, values, elements) })
 
       end
 
-      assert(ast.kind == "statements")
+      _tl_assert(ast.kind == "statements")
       recurse_node(self, ast, visit_node, visit_type)
 
       local global_scope = self.st[1]
@@ -14955,7 +15053,7 @@ self:expand_type(node, values, elements) })
 
       clear_redundant_errors(self.errs.errors)
 
-      add_compat_entries(ast, self.all_needs_compat, self.gen_compat)
+      add_compat_entries(ast, self.gen_compat)
 
       local result = {
          ast = ast,
@@ -14968,7 +15066,7 @@ self:expand_type(node, values, elements) })
       }
 
       env.loaded[filename] = result
-      table.insert(env.loaded_order, filename or "")
+      _tl_table.insert(env.loaded_order, filename or "")
 
       if self.collector then
          env.reporter:store_result(self.collector, env.globals)
@@ -15025,7 +15123,7 @@ tl.check_file = function(filename, env, fd)
    local input, err
 
    if not fd then
-      fd, err = io.open(filename, "rb")
+      fd, err = _tl_io.open(filename, "rb")
       if not fd then
          return nil, "could not open " .. filename .. ": " .. err
       end
@@ -15085,7 +15183,7 @@ function tl.check_string(input, env, filename, parse_lang)
          env = env,
       }
       env.loaded[filename] = result
-      table.insert(env.loaded_order, filename)
+      _tl_table.insert(env.loaded_order, filename)
       return result
    end
 
@@ -15098,7 +15196,7 @@ end
 
 tl.gen = function(input, env, opts, parse_lang)
    parse_lang = parse_lang or lang_heuristic(nil, input)
-   env = env or assert(tl.new_env(default_env_opts(false, parse_lang)), "Default environment initialization failed")
+   env = env or _tl_assert(tl.new_env(default_env_opts(false, parse_lang)), "Default environment initialization failed")
    local result = tl.check_string(input, env)
 
    if (not result.ast) or #result.syntax_errors > 0 then
@@ -15116,7 +15214,7 @@ local function tl_package_loader(module_name)
       local parse_lang = lang_heuristic(found_filename)
       local input = read_full_file(fd)
       if not input then
-         return table.concat(tried, "\n\t")
+         return _tl_table.concat(tried, "\n\t")
       end
       fd:close()
       local program, errs = tl.parse(input, found_filename, parse_lang)
@@ -15126,7 +15224,7 @@ local function tl_package_loader(module_name)
 
       local env = tl.package_loader_env
       if not env then
-         tl.package_loader_env = assert(tl.new_env(), "Default environment initialization failed")
+         tl.package_loader_env = _tl_assert(tl.new_env(), "Default environment initialization failed")
          env = tl.package_loader_env
       end
 
@@ -15141,8 +15239,8 @@ local function tl_package_loader(module_name)
 
 
 
-      local code = assert(tl.generate(program, opts.defaults.gen_target, fast_generate_opts))
-      local chunk, err = load(code, "@" .. found_filename, "t")
+      local code = _tl_assert(tl.generate(program, opts.defaults.gen_target, fast_generate_opts))
+      local chunk, err = _tl_load(code, "@" .. found_filename, "t")
       if chunk then
          return function(modname, loader_data)
             if loader_data == nil then
@@ -15155,14 +15253,14 @@ local function tl_package_loader(module_name)
          error("Internal Compiler Error: Teal generator produced invalid Lua. Please report a bug at https://github.com/teal-language/tl\n\n" .. err)
       end
    end
-   return table.concat(tried, "\n\t")
+   return _tl_table.concat(tried, "\n\t")
 end
 
 function tl.loader()
-   if package.searchers then
-      table.insert(package.searchers, 2, tl_package_loader)
+   if _tl_package.searchers then
+      _tl_table.insert(_tl_package.searchers, 2, tl_package_loader)
    else
-      table.insert(package.loaders, 2, tl_package_loader)
+      _tl_table.insert(_tl_package.loaders, 2, tl_package_loader)
    end
 end
 
@@ -15201,10 +15299,10 @@ tl.load = function(input, chunkname, mode, ...)
    if mode and mode:match("c") then
       if #result.type_errors > 0 then
          local errout = {}
-         for _, err in ipairs(result.type_errors) do
-            table.insert(errout, err.filename .. ":" .. err.y .. ":" .. err.x .. ": " .. (err.msg or ""))
+         for _, err in _tl_ipairs(result.type_errors) do
+            _tl_table.insert(errout, err.filename .. ":" .. err.y .. ":" .. err.x .. ": " .. (err.msg or ""))
          end
-         return nil, table.concat(errout, "\n")
+         return nil, _tl_table.concat(errout, "\n")
       end
 
       mode = mode:gsub("c", "")
@@ -15215,7 +15313,7 @@ tl.load = function(input, chunkname, mode, ...)
       return nil, err
    end
 
-   return load(code, chunkname, mode, ...)
+   return _tl_load(code, chunkname, mode, ...)
 end
 
 tl.version = function()
@@ -15234,7 +15332,7 @@ tl.init_env = function(lax, gen_compat, gen_target, predefined)
    local opts = {
       defaults = {
          feat_lax = (lax and "on" or "off"),
-         gen_compat = ((type(gen_compat) == "string") and gen_compat) or
+         gen_compat = ((_tl_type(gen_compat) == "string") and gen_compat) or
          (gen_compat == false and "off") or
          (gen_compat == true or gen_compat == nil) and "optional",
          gen_target = gen_target or
@@ -15260,7 +15358,7 @@ end
 
 tl.pretty_print_ast = function(ast, gen_target, mode)
    local opts
-   if type(mode) == "table" then
+   if _tl_type(mode) == "table" then
       opts = mode
    elseif mode == true then
       opts = fast_generate_opts

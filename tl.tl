@@ -2267,6 +2267,10 @@ local record Node
    failstore: boolean
    discarded_tuple: boolean
    receiver: Type
+   -- Compiler-introduced bindings are resolved after all expansions.
+   compat_ref: string
+   compat_alias: string
+   runtime_type: string
 
    -- table literal
    array_len: integer
@@ -3252,6 +3256,11 @@ do
          i, e1 = P(ps, i)
          if not e1 then
             fail(ps, prev_i, "expected an expression")
+            return i
+         end
+         -- Power binds more tightly than a prefix unary operator.
+         i, e1 = E(ps, i, e1, op.prec)
+         if not e1 then
             return i
          end
          e1 = { f = ps.filename, y = t1.y, x = t1.x, kind = "op", op = op, e1 = e1 }
@@ -4820,6 +4829,7 @@ local record Visitor<S, K, N, T>
    cbs: {K:VisitorCallbacks<S, N, T>}
    after: VisitorAfter<S, N, T>
    allow_missing_cbs: boolean
+   skip: boolean
 end
 
 local function fields_of(t: RecordLikeType, meta?: MetaMode): (function(): string, Type)
@@ -5030,6 +5040,9 @@ local type_walkers <total>: {TypeName: boolean | function<S, T>(s: S, ast: Type,
 }
 
 recurse_type = function<S, T>(s: S, ast: Type, visit: Visitor<S, TypeName, Type, T>): T
+   if visit.skip then
+      return
+   end
    local kind = ast.typename
 
    if TL_DEBUG then
@@ -5511,6 +5524,14 @@ function tl.generate(ast: tl.Node, gen_target: GenTarget, opts?: GenerateOptions
       return table.concat(out)
    end
 
+   local function first_fragment(out: Output): string
+      local fragment = out[1]
+      while type(fragment) == "table" do
+         fragment = (fragment as Output)[1]
+      end
+      return fragment
+   end
+
    local function print_record_def(typ: RecordLikeType): string
       local out: {string} = { "{" }
       local i = 0
@@ -5549,7 +5570,7 @@ function tl.generate(ast: tl.Node, gen_target: GenTarget, opts?: GenerateOptions
 
    local function emit_exactly(_: nil, node: Node, _children: {Output}): Output
       local out: Output = { y = node.y, h = 0 }
-      add_string(out, node.tk)
+      add_string(out, node.compat_alias or node.tk)
       return out
    end
 
@@ -5940,18 +5961,24 @@ function tl.generate(ast: tl.Node, gen_target: GenTarget, opts?: GenerateOptions
             elseif node.op.op == "as" then
                add_child(out, children[1], "", indent)
             elseif node.op.op == "is" then
-               if node.e2.casttype.typename == "integer" then
-                  table.insert(out, "math.type(")
+               -- A parse-only AST has no resolved runtime type or helper binding.
+               local runtime_type = node.runtime_type or node.e2.casttype.typename
+               if runtime_type == "integer" then
+                  table.insert(out, (node.compat_alias or "math.type") .. "(")
                   add_child(out, children[1], "", indent)
-                  table.insert(out, ") == \"integer\"")
-               elseif node.e2.casttype.typename == "nil" then
+                  table.insert(out, node.compat_alias and gen_target == "5.1" and ")" or ") == \"integer\"")
+               elseif runtime_type == "nil" then
                   add_child(out, children[1], "", indent)
                   table.insert(out, " == nil")
                else
-                  table.insert(out, "type(")
+                  table.insert(out, (node.compat_alias or "type") .. "(")
                   add_child(out, children[1], "", indent)
                   table.insert(out, ") == \"")
-                  add_child(out, children[3], "", indent)
+                  if node.runtime_type then
+                     table.insert(out, node.runtime_type)
+                  else
+                     add_child(out, children[3], "", indent)
+                  end
                   table.insert(out, "\"")
                end
             elseif spaced_op[node.op.arity][node.op.op] or tight_op[node.op.arity][node.op.op] then
@@ -5961,6 +5988,10 @@ function tl.generate(ast: tl.Node, gen_target: GenTarget, opts?: GenerateOptions
                   table.insert(children[1], ")")
                end
                if node.op.arity == 1 then
+                  -- Adjacent minus tokens would start a Lua comment after casts are erased.
+                  if node.op.op == "-" and first_fragment(children[1]) == "-" then
+                     space = " "
+                  end
                   table.insert(out, node.op.op)
                   add_child(out, children[1], space, indent)
                elseif node.op.arity == 2 then
@@ -7479,28 +7510,52 @@ local function require_module(w: Where, module_name: string, opts: CheckOptions,
    return an_invalid(w), found
 end
 
-local compat_code_cache: {string:Node} = {}
-
-local function add_compat_entries(program: Node, used_set: {string: boolean}, gen_compat: GenCompat)
-   if gen_compat == "off" or not next(used_set) then
-      return
-   end
-
+local function add_compat_entries(program: Node, gen_compat: GenCompat)
    local tl_debug = TL_DEBUG
    TL_DEBUG = nil
 
-   local used_list: {string} = sorted_keys(used_set)
+   local names: {string:boolean} = {}
+   local refs: {string:{Node}} = {}
+   recurse_node(nil, program, {
+      allow_missing_cbs = true,
+      after = function(_: nil, node: Node, _children: {nil}, _ret: nil): nil
+         if node.tk then
+            names[node.tk] = true
+         end
+         local nt = node.newtype
+         if node.kind == "newtype" and nt is TypeDeclType then
+            local def = nt.def
+            if def is NominalType then
+               names[def.names[1]] = true
+            end
+         end
+         if node.compat_ref then
+            local key = node.compat_ref
+            refs[key] = refs[key] or {}
+            table.insert(refs[key], node)
+         end
+      end,
+   }, { skip = true })
 
-   local compat_loaded = false
-
-   local n = 1
-   local function load_code(name: string, text: string)
-      local code: Node = compat_code_cache[name]
-      if not code then
-         code = tl.parse(text, "@internal", "lua") as Node
-         tl.check(code, "@internal", { feat_lax = "off", gen_compat = "off" })
-         compat_code_cache[name] = code
+   local function fresh(key: string): string
+      local base = "_tl_" .. key:gsub("[^%w_]", "_")
+      local name = base
+      local suffix = 1
+      while names[name] do
+         name = base .. "_" .. suffix
+         suffix = suffix + 1
       end
+      names[name] = true
+      return name
+   end
+
+   -- Each generated snippet is parsed independently. Sharing a checked AST
+   -- across chunks would also share its aliases and optional/required mode.
+   local n = 1
+   local function prepend(text: string)
+      local program_node, errors = tl.parse(text, "@internal", "lua")
+      assert(#errors == 0, "invalid compiler-generated Lua: " .. text)
+      local code = program_node as Node
       for _, c in ipairs(code) do
          table.insert(program, n, c)
          n = n + 1
@@ -7513,30 +7568,61 @@ local function add_compat_entries(program: Node, used_set: {string: boolean}, ge
              or  "true, require('" .. m .. "')"
    end
 
-   for _, name in ipairs(used_list) do
-      if name == "table.unpack" then
-         load_code(name, "local _tl_table_unpack = unpack or table.unpack")
-      elseif name == "table.pack" then
-         load_code(name, [[local _tl_table_pack = table.pack or function(...) return { n = select("#", ...), ... } end]])
-      elseif name == "bit32" then
-         load_code(name, "local bit32 = bit32; if not bit32 then local p, m = " .. req("bit32") .. "; if p then bit32 = m end")
-      elseif name == "mt" then
-         load_code(name, "local _tl_mt = function(m, s, a, b) return (getmetatable(s == 1 and a or b)[m](a, b) end")
-      elseif name == "math.maxinteger" then
-         load_code(name, "local _tl_math_maxinteger = math.maxinteger or math.pow(2,53)")
-      elseif name == "math.mininteger" then
-         load_code(name, "local _tl_math_mininteger = math.mininteger or -math.pow(2,53) - 1")
-      elseif name == "type" then
-         load_code(name, "local type = type")
-      else
-         if not compat_loaded then
-            load_code("compat", "local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = " .. req("compat53.module") .. "; if p then _tl_compat = m end")
-            compat_loaded = true
+   local compat_module: string
+   local function get_compat_module(): string
+      if not compat_module then
+         compat_module = fresh("compat")
+         prepend("local " .. compat_module .. "; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = " ..
+            req("compat53.module") .. "; if p then " .. compat_module .. " = m end end")
+      end
+      return compat_module
+   end
+   for _, key in ipairs(sorted_keys(refs)) do
+      local alias = fresh(key)
+      for _, node in ipairs(refs[key]) do
+         node.compat_alias = alias
+      end
+      local declaration = "local " .. alias
+      if key == "table.unpack" then
+         prepend(declaration .. " = unpack or table.unpack")
+      elseif key == "table.pack" then
+         prepend(declaration .. [[ = table.pack or function(...) return { n = select("#", ...), ... } end]])
+      elseif key == "bit32" then
+         prepend(declaration .. " = bit32")
+         if gen_compat ~= "off" then
+            prepend("if not " .. alias .. " then local p, m = " .. req("bit32") .. "; if p then " .. alias .. " = m end end")
          end
-         load_code(name, (("local $NAME = _tl_compat and _tl_compat.$NAME or $NAME"):gsub("$NAME", name)))
+      elseif key == "mt" then
+         prepend(declaration .. "; do local gm = getmetatable; " .. alias .. " = function(m, s, a, b) " ..
+            "if s == 0 then return (gm(a)[m](a)) end; " ..
+            "if s == 1 then return (gm(a)[m](a, b)) end; " ..
+            "return (gm(b)[m](a, b)) end end")
+      elseif key == "math.maxinteger" then
+         prepend(declaration .. " = math.maxinteger or 9007199254740992")
+      elseif key == "math.mininteger" then
+         prepend(declaration .. " = math.mininteger or -9007199254740992")
+      elseif key == "floor" then
+         prepend(declaration .. " = math.floor")
+      elseif key == "type" then
+         prepend(declaration .. " = type")
+      elseif key == "native_integer" then
+         if gen_compat == "off" then
+            prepend(declaration .. " = math.type")
+         else
+            local module = get_compat_module()
+            prepend(declaration .. " = (" .. module .. " and " .. module .. ".math or math).type")
+         end
+      elseif key == "integer" then
+         prepend(declaration .. "; do local ty, floor = type, math.floor; " .. alias .. " = function(v) " ..
+            'return ty(v) == "number" and v >= -9007199254740992 and v <= 9007199254740992 and v == floor(v) end end')
+      else
+         local module = get_compat_module()
+         prepend(declaration .. " = " .. module .. " and " .. module .. "." .. key .. " or " .. key)
       end
    end
-   program.y = 1
+   if n > 1 then
+      program.y = 1
+   end
 
    TL_DEBUG = tl_debug
 end
@@ -7578,28 +7664,45 @@ local function node_at(w: Where, n: Node): Node
    return n
 end
 
-local function convert_node_to_compat_call(node: Node, mod_name: string, fn_name: string, e1: Node, e2?: Node)
+local function one_result(node: Node): Node
+   local exp = node
+   while exp.kind == "op" and exp.op.op == "as" do
+      exp = exp.e1
+   end
+   if exp.tk == "..." or (exp.kind == "op" and exp.op.op == "@funcall") then
+      return node_at(node, { kind = "paren", e1 = node })
+   end
+   return node
+end
+
+local function convert_node_to_compat_call(node: Node, key: string, fn_name: string, e1: Node, e2?: Node)
    node.op.op = "@funcall"
    node.op.arity = 2
    node.op.prec = 100
-   node.e1 = node_at(node, { kind = "op", op = an_operator(node, 2, ".") })
-   node.e1.e1 = node_at(node, { kind = "identifier", tk = mod_name })
-   node.e1.e2 = node_at(node, { kind = "identifier", tk = fn_name })
+   local binding = node_at(node, { kind = "identifier", tk = key, compat_ref = key })
+   if fn_name then
+      node.e1 = node_at(node, { kind = "op", op = an_operator(node, 2, "."), e1 = binding,
+                              e2 = node_at(node, { kind = "identifier", tk = fn_name }) })
+   else
+      node.e1 = binding
+   end
    node.e2 = node_at(node, { kind = "expression_list" })
-   node.e2[1] = e1
-   node.e2[2] = e2
+   -- Lua passes every result of the last argument to a called function.
+   -- Operators only consume one result from each operand.
+   node.e2[1] = e2 and e1 or one_result(e1)
+   node.e2[2] = e2 and one_result(e2)
 end
 
 local function convert_node_to_compat_mt_call(node: Node, mt_name: string, which_self: integer, e1: Node, e2?: Node)
    node.op.op = "@funcall"
    node.op.arity = 2
    node.op.prec = 100
-   node.e1 = node_at(node, { kind = "identifier", tk = "_tl_mt" })
+   node.e1 = node_at(node, { kind = "identifier", tk = "mt", compat_ref = "mt" })
    node.e2 = node_at(node, { kind = "expression_list" })
    node.e2[1] = node_at(node, { kind = "string", tk = "\"" .. mt_name .. "\"" })
    node.e2[2] = node_at(node, { kind = "integer", tk = tostring(which_self) })
-   node.e2[3] = e1
-   node.e2[4] = e2
+   node.e2[3] = e2 and e1 or one_result(e1)
+   node.e2[4] = e2 and one_result(e2)
 end
 
 local stdlib_globals: {string:Variable} = nil
@@ -7753,7 +7856,6 @@ do
       eqtype_relations: TypeRelations
       type_priorities: {TypeName:integer}
 
-      all_needs_compat: {string:boolean}
       dependencies: {string:string}
       collector: TypeCollector
 
@@ -7803,10 +7905,6 @@ do
                   return { t = var.specialized_from, attribute = var.attribute }, i, var.attribute
                end
             else
-               if i == 1 and var.needs_compat then
-                  self.all_needs_compat[name] = true
-               end
-
                local real_var = var
                if var.is_specialized and var.is_specialized ~= "localizing" then
                   real_var = get_real_var_from_lower_scope(self.st, i, name) or real_var
@@ -7903,8 +8001,8 @@ do
       return gt
    end
 
-   function TypeChecker:find_var_type(name: string, use?: VarUse): Type, Attribute, Type
-      local var = self:find_var(name, use)
+   function TypeChecker:find_var_type(name: string, use?: VarUse): Type, Attribute, Type, boolean
+      local var, scope = self:find_var(name, use)
       if var then
          local t = var.t
          if t is UnresolvedTypeArgType then
@@ -7915,7 +8013,7 @@ do
             t = fresh_typeargs(self, t)
          end
 
-         return t, var.attribute
+         return t, var.attribute, nil, scope == 1 and var.needs_compat
       end
    end
 
@@ -10665,38 +10763,52 @@ do
       end
    end
 
-   local function make_is_node(self: TypeChecker, var: Node, v: Type, t: Type): Node, integer
+   local function mark_runtime_type(self: TypeChecker, node: Node, t: Type)
+      local structural = self:to_structural(resolve_typedecl(t))
+      if structural is IntegerType then
+         node.runtime_type = "integer"
+         node.compat_ref = self.gen_target == "5.1" and "integer" or "native_integer"
+      elseif structural is NilType then
+         node.runtime_type = "nil"
+      else
+         node.runtime_type = primitive[structural.typename] or "table"
+         if structural is RecordLikeType and structural.is_userdata then
+            node.runtime_type = "userdata"
+         end
+         node.compat_ref = "type"
+      end
+   end
+
+   local function make_is_node(self: TypeChecker, var: Node, v: Type, t: Type): Node
       local node = node_at(var, { kind = "op", op = { op = "is", arity = 2, prec = 3 } })
       node.e1 = var
       node.e2 = node_at(var, { kind = "cast", casttype = self:infer_at(var, t) })
-      local _, has = self:check_metamethod(node, "__is", self:to_structural(v), self:to_structural(t), v, t)
+      self:check_metamethod(node, "__is", self:to_structural(v), self:to_structural(t), v, t)
       if node.expanded then
          apply_macroexp(node)
+      else
+         mark_runtime_type(self, node, t)
       end
       node.known = IsFact { var = var.tk, typ = t, w = node }
-      return node, has
+      return node
    end
 
-   local function convert_is_of_union_to_or_of_is(self: TypeChecker, node: Node, v: Type, u: UnionType): boolean
+   local function convert_is_of_union_to_or_of_is(self: TypeChecker, node: Node, v: Type, u: UnionType)
       local var = node.e1
       node.op.op = "or"
       node.op.arity = 2
       node.op.prec = 1
-      local has_any: integer = nil
-      node.e1, has_any = make_is_node(self, var, v, u.types[1])
+      node.e1 = make_is_node(self, var, v, u.types[1])
       local at = node
       local n = #u.types
       for i = 2, n - 1 do
          at.e2 = node_at(var, { kind = "op", op = { op = "or", arity = 2, prec = 1 } })
-         local has: integer
-         at.e2.e1, has = make_is_node(self, var, v, u.types[i])
-         has_any = has_any or has
+         at.e2.e1 = make_is_node(self, var, v, u.types[i])
          node.known = OrFact { f1 = at.e1.known, f2 = at.e2.known, w = node }
          at = at.e2
       end
       at.e2 = make_is_node(self, var, v, u.types[n])
       node.known = OrFact { f1 = at.e1.known, f2 = at.e2.known, w = node }
-      return not not has_any
    end
 
    function TypeChecker:match_record_key(t: Type, rec: Node, key: string): Type, string
@@ -10709,7 +10821,6 @@ do
       if t is StringType or t is EnumType then
          -- simulate string metatable
          t = self.env.modules["string"]
-         self.all_needs_compat["string"] = true
       end
 
       if t is TypeDeclType then
@@ -13908,13 +14019,12 @@ do
                local btype = a_type(node.e2, "string", { literal = node.e2.tk } as StringType)
                local t = self:type_check_index(node.e1, bnode, ua, btype)
 
-               if t.needs_compat and self.gen_compat ~= "off" then
+               if t.needs_compat and node.e1.compat_ref == node.e1.tk and self.gen_compat ~= "off" then
                   -- only apply to a literal use, not a propagated type
                   if node.e1.kind == "variable" and node.e2.kind == "identifier" then
                      local key = node.e1.tk .. "." .. node.e2.tk
                      node.kind = "variable"
-                     node.tk = "_tl_" .. node.e1.tk .. "_" .. node.e2.tk
-                     self.all_needs_compat[key] = true
+                     node.compat_ref = key
                   end
                end
 
@@ -13926,31 +14036,20 @@ do
             end
 
             if node.op.op == "is" then
-               local add_type = false
-               if rb is IntegerType then
-                  self.all_needs_compat["math"] = true
-               elseif not rb is NilType then
-                  add_type = true
-               end
                if ra is TypeDeclType then
                   self.errs:add(node, "can only use 'is' on variables, not types")
                elseif node.e1.kind == "variable" then
-                  local has_meta: boolean
                   if rb is UnionType then
-                     has_meta = convert_is_of_union_to_or_of_is(self, node, ra, rb)
+                     convert_is_of_union_to_or_of_is(self, node, ra, rb)
                   else
-                     local _, meta = self:check_metamethod(node, "__is", ra, resolve_typedecl(rb), ua, ub)
+                     self:check_metamethod(node, "__is", ra, resolve_typedecl(rb), ua, ub)
                      node.known = IsFact { var = node.e1.tk, typ = ub, w = node }
-                     has_meta = not not meta
-                  end
-                  if has_meta then
-                     add_type = false
+                     if not node.expanded then
+                        mark_runtime_type(self, node, ub)
+                     end
                   end
                else
                   self.errs:add(node, "can only use 'is' on variables")
-               end
-               if add_type then
-                  self.all_needs_compat["type"] = true
                end
                return a_type(node, "boolean", {})
             end
@@ -14073,7 +14172,7 @@ do
 
             if node.op.op == "==" or node.op.op == "~=" then
                if is_lua_table_type(ra) and is_lua_table_type(rb) then
-                  self:check_metamethod(node, binop_to_metamethod[node.op.op], ra, rb, ua, ub)
+                  self:check_metamethod(node, "__eq", ra, rb, ua, ub)
                end
 
                if ra is EnumType and rb is StringType then
@@ -14139,10 +14238,8 @@ do
 
                if node.op.op == "~" and self.gen_target == "5.1" then
                   if meta_on_operator then
-                     self.all_needs_compat["mt"] = true
-                     convert_node_to_compat_mt_call(node, unop_to_metamethod[node.op.op], 1, node.e1)
+                     convert_node_to_compat_mt_call(node, unop_to_metamethod[node.op.op], 0, node.e1)
                   else
-                     self.all_needs_compat["bit32"] = true
                      convert_node_to_compat_call(node, "bit32", "bnot", node.e1)
                   end
                end
@@ -14208,18 +14305,15 @@ do
 
                if node.op.op == "//" and self.gen_target == "5.1" then
                   if meta_on_operator then
-                     self.all_needs_compat["mt"] = true
                      convert_node_to_compat_mt_call(node, "__idiv", meta_on_operator, node.e1, node.e2)
                   else
                      local div: Node = node_at(node, { kind = "op", op = an_operator(node, 2, "/"), e1 = node.e1, e2 = node.e2 })
-                     convert_node_to_compat_call(node, "math", "floor", div)
+                     convert_node_to_compat_call(node, "floor", nil, div)
                   end
                elseif bit_operators[node.op.op] and self.gen_target == "5.1" then
                   if meta_on_operator then
-                     self.all_needs_compat["mt"] = true
                      convert_node_to_compat_mt_call(node, binop_to_metamethod[node.op.op], meta_on_operator, node.e1, node.e2)
                   else
-                     self.all_needs_compat["bit32"] = true
                      convert_node_to_compat_call(node, "bit32", bit_operators[node.op.op], node.e1, node.e2)
                   end
                end
@@ -14254,7 +14348,12 @@ do
                t, node.attribute = self:simulate_g()
             else
                local use: VarUse = node.is_lvalue and "lvalue" or "use"
-               t, node.attribute = self:find_var_type(node.tk, use)
+               local vt, attribute, _, compat = self:find_var_type(node.tk, use)
+               t = vt
+               node.attribute = attribute
+               if compat and self.gen_compat ~= "off" then
+                  node.compat_ref = node.tk
+               end
             end
             if not t then
                if self.feat_lax then
@@ -14869,7 +14968,6 @@ do
             },
          },
          errs = Errors.new(filename),
-         all_needs_compat = {},
          dependencies = {},
          subtype_relations = TypeChecker.subtype_relations,
          eqtype_relations = TypeChecker.eqtype_relations,
@@ -14955,7 +15053,7 @@ do
 
       clear_redundant_errors(self.errs.errors)
 
-      add_compat_entries(ast, self.all_needs_compat, self.gen_compat)
+      add_compat_entries(ast, self.gen_compat)
 
       local result = {
          ast = ast,

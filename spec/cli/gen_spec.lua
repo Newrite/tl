@@ -246,9 +246,9 @@ describe("tl gen", function()
          local lua_name = tl_to_lua(name)
          assert.match("Wrote: " .. lua_name, output, 1, true)
          util.assert_line_by_line([[
-            local bit32 = bit32; if not bit32 then local p, m = pcall(require, 'bit32'); if p then bit32 = m end end
-            local x = math.floor(2 / 3)
-            local y = bit32.lshift(2, 3)
+         local _tl_bit32 = bit32; if not _tl_bit32 then local p, m = pcall(require, 'bit32'); if p then _tl_bit32 = m end end; local _tl_floor = math.floor
+         local x = _tl_floor(2 / 3)
+         local y = _tl_bit32.lshift(2, 3)
          ]], util.read_file(lua_name))
       end)
 
@@ -266,11 +266,11 @@ describe("tl gen", function()
          local lua_name = tl_to_lua(name)
          assert.match("Wrote: " .. lua_name, output, 1, true)
          util.assert_line_by_line([[
-            local bit32 = bit32; if not bit32 then local p, m = pcall(require, 'bit32'); if p then bit32 = m end end
+         local _tl_bit32 = bit32; if not _tl_bit32 then local p, m = pcall(require, 'bit32'); if p then _tl_bit32 = m end end; local _tl_floor = math.floor
             local foo = require("nonexisting")
-            local y = bit32.bor(2, (bit32.lshift(foo.wat, 9)))
-            local x = bit32.bnot(y)
-            local z = math.floor(aa / bb)
+         local y = _tl_bit32.bor(2, (_tl_bit32.lshift(foo.wat, 9)))
+         local x = _tl_bit32.bnot(y)
+         local z = _tl_floor(aa / bb)
          ]], util.read_file(lua_name))
       end)
    end)
@@ -313,58 +313,58 @@ describe("tl gen", function()
    ]]
 
    local output_code_without_compat = [[
-
+      local _tl_native_integer = math.type
       local t = { 1, 2, 3, 4 }
       print(table.unpack(t))
       local t2 = table.pack(1, 2, "any")
       local n = 42
       local maxi = math.maxinteger
       local mini = math.mininteger
-      if math.type(n) == "integer" then
+      if _tl_native_integer(n) == "integer" then
          print("hello")
       end
-      if math.type(maxi) == "integer" then
+      if _tl_native_integer(maxi) == "integer" then
          print("maxi")
       end
-      if math.type(mini) == "integer" then
+      if _tl_native_integer(mini) == "integer" then
          print("mini")
       end
    ]]
 
    local output_code_with_optional_compat = [[
-      local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local math = _tl_compat and _tl_compat.math or math; local _tl_math_maxinteger = math.maxinteger or math.pow(2, 53); local _tl_math_mininteger = math.mininteger or -math.pow(2, 53) - 1; local table = _tl_compat and _tl_compat.table or table; local _tl_table_pack = table.pack or function(...) return { n = select("#", ...), ... } end; local _tl_table_unpack = unpack or table.unpack
+      local _tl_math_maxinteger = math.maxinteger or 9007199254740992; local _tl_math_mininteger = math.mininteger or -9007199254740992; local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local _tl_native_integer = (_tl_compat and _tl_compat.math or math).type; local _tl_table_pack = table.pack or function(...) return { n = select("#", ...), ... } end; local _tl_table_unpack = unpack or table.unpack
       local t = { 1, 2, 3, 4 }
       print(_tl_table_unpack(t))
       local t2 = _tl_table_pack(1, 2, "any")
       local n = 42
       local maxi = _tl_math_maxinteger
       local mini = _tl_math_mininteger
-      if math.type(n) == "integer" then
+      if _tl_native_integer(n) == "integer" then
          print("hello")
       end
-      if math.type(maxi) == "integer" then
+      if _tl_native_integer(maxi) == "integer" then
          print("maxi")
       end
-      if math.type(mini) == "integer" then
+      if _tl_native_integer(mini) == "integer" then
          print("mini")
       end
    ]]
 
    local output_code_with_required_compat = [[
-      local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = true, require('compat53.module'); if p then _tl_compat = m end end; local math = _tl_compat and _tl_compat.math or math; local _tl_math_maxinteger = math.maxinteger or math.pow(2, 53); local _tl_math_mininteger = math.mininteger or -math.pow(2, 53) - 1; local table = _tl_compat and _tl_compat.table or table; local _tl_table_pack = table.pack or function(...) return { n = select("#", ...), ... } end; local _tl_table_unpack = unpack or table.unpack
+      local _tl_math_maxinteger = math.maxinteger or 9007199254740992; local _tl_math_mininteger = math.mininteger or -9007199254740992; local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = true, require('compat53.module'); if p then _tl_compat = m end end; local _tl_native_integer = (_tl_compat and _tl_compat.math or math).type; local _tl_table_pack = table.pack or function(...) return { n = select("#", ...), ... } end; local _tl_table_unpack = unpack or table.unpack
       local t = { 1, 2, 3, 4 }
       print(_tl_table_unpack(t))
       local t2 = _tl_table_pack(1, 2, "any")
       local n = 42
       local maxi = _tl_math_maxinteger
       local mini = _tl_math_mininteger
-      if math.type(n) == "integer" then
+      if _tl_native_integer(n) == "integer" then
          print("hello")
       end
-      if math.type(maxi) == "integer" then
+      if _tl_native_integer(maxi) == "integer" then
          print("maxi")
       end
-      if math.type(mini) == "integer" then
+      if _tl_native_integer(mini) == "integer" then
          print("mini")
       end
    ]]

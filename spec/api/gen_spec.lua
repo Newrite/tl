@@ -1,6 +1,26 @@
 local tl = require("tl")
 local util = require("spec.util")
 
+describe("tl.generate", function()
+   it("supports runtime primitive type tests on a parse-only AST", function()
+      local source = [[
+         return function(value: any)
+            return value is integer, value is nil, value is number, value is string
+         end
+      ]]
+      local output = [[
+         return function(value)
+            return math.type(value) == "integer", value == nil, type(value) == "number", type(value) == "string"
+         end
+      ]]
+      local ast, errors = tl.parse(source, "parse-only.tl")
+      assert.same({}, errors)
+      for _, target in ipairs({ "5.1", "5.3", "5.4" }) do
+         util.assert_line_by_line(output, assert(tl.generate(ast, target)))
+      end
+   end)
+end)
+
 describe("tl.gen", function()
    it("can deal with semicolons to address grammar ambiguity", function()
       local input = [[
