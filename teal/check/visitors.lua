@@ -1,4 +1,4 @@
-local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local assert = _tl_compat and _tl_compat.assert or assert; local ipairs = _tl_compat and _tl_compat.ipairs or ipairs; local math = _tl_compat and _tl_compat.math or math; local pairs = _tl_compat and _tl_compat.pairs or pairs; local string = _tl_compat and _tl_compat.string or string; local table = _tl_compat and _tl_compat.table or table
+local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local _tl_assert = _tl_compat and _tl_compat.assert or assert; local _tl_ipairs = _tl_compat and _tl_compat.ipairs or ipairs; local _tl_math = _tl_compat and _tl_compat.math or math; local _tl_pairs = _tl_compat and _tl_compat.pairs or pairs; local _tl_table = _tl_compat and _tl_compat.table or table
 
 
 
@@ -380,7 +380,7 @@ local function type_is_closable(t)
       return true
    end
    if t.typename == "nominal" then
-      t = assert(t.resolved)
+      t = _tl_assert(t.resolved)
    end
    if t.fields then
       return t.meta_fields and t.meta_fields["__close"] ~= nil
@@ -398,6 +398,22 @@ local function expr_is_definitely_not_closable(e)
    return definitely_not_closable_exprs[e.kind]
 end
 
+local function mark_runtime_type(self, node, t)
+   local structural = self:to_structural(resolve_typedecl(t))
+   if structural.typename == "integer" then
+      node.runtime_type = "integer"
+      node.compat_ref = self.env.opts.gen_target == "5.1" and "integer" or "native_integer"
+   elseif structural.typename == "nil" then
+      node.runtime_type = "nil"
+   else
+      node.runtime_type = types.lua_primitives[structural.typename] or "table"
+      if structural.fields and structural.is_userdata then
+         node.runtime_type = "userdata"
+      end
+      node.compat_ref = "type"
+   end
+end
+
 local function make_is_node(self, var, v, t)
    local node = node_at(var, { kind = "op", op = { op = "is", arity = 2, prec = 3 } })
    node.e1 = var
@@ -405,6 +421,8 @@ local function make_is_node(self, var, v, t)
    local _, has = self:check_metamethod(node, "__is", self:to_structural(v), self:to_structural(t), v, t)
    if node.expanded then
       macroexps.apply(node)
+   else
+      mark_runtime_type(self, node, t)
    end
    self.fdb:set_is(node, var.tk, t)
    return node, has
@@ -450,8 +468,8 @@ local function flat_tuple(w, vt)
    if last.typename == "tuple" then
 
       local lt = last.tuple
-      for _, v in ipairs(lt) do
-         table.insert(rt, v)
+      for _, v in _tl_ipairs(lt) do
+         _tl_table.insert(rt, v)
       end
       ret.is_va = last.is_va
    else
@@ -475,10 +493,10 @@ local function get_assignment_values(w, vals, wanted)
          local ret = a_type(w, "tuple", { tuple = {} })
          local rt = ret.tuple
          for i = 1, n_vals do
-            table.insert(rt, vt[i])
+            _tl_table.insert(rt, vt[i])
          end
          for _ = n_vals + 1, wanted do
-            table.insert(rt, last)
+            _tl_table.insert(rt, last)
          end
          return ret
       end
@@ -496,7 +514,7 @@ end
 
 local function set_expected_types_to_decltuple(self, node, children)
    local decltuple = node.kind == "assignment" and children[1] or node.decltuple
-   assert(decltuple.typename == "tuple")
+   _tl_assert(decltuple.typename == "tuple")
    local decls = decltuple.tuple
    if decls and node.exps then
       local ndecl = #decls
@@ -508,7 +526,7 @@ local function set_expected_types_to_decltuple(self, node, children)
             if i == nexps and ndecl > nexps and node_is_funcall(node.exps[i]) then
                typ = a_type(node, "tuple", { tuple = {} })
                for a = i, ndecl do
-                  table.insert(typ.tuple, decls[a])
+                  _tl_table.insert(typ.tuple, decls[a])
                end
             end
             node.exps[i].expected = typ
@@ -527,7 +545,7 @@ local function set_expected_types_to_decltuple(self, node, children)
 end
 
 local function is_positive_int(n)
-   return n and n >= 1 and math.floor(n) == n
+   return n and n >= 1 and _tl_math.floor(n) == n
 end
 
 local function infer_table_literal(self, node, children)
@@ -553,7 +571,7 @@ local function infer_table_literal(self, node, children)
 
    local keys, values
 
-   for i, child in ipairs(children) do
+   for i, child in _tl_ipairs(children) do
       local ck = child.kname
       local cktype = child.ktype
       local key = ck
@@ -576,7 +594,7 @@ local function infer_table_literal(self, node, children)
             field_order = {}
          end
          fields[ck] = uvtype
-         table.insert(field_order, ck)
+         _tl_table.insert(field_order, ck)
       elseif is_numeric_type(cktype) then
          is_array = true
          if not is_not_tuple then
@@ -590,7 +608,7 @@ local function infer_table_literal(self, node, children)
             local cv = child.vtype
             if i == #children and cv.typename == "tuple" then
 
-               for _, c in ipairs(cv.tuple) do
+               for _, c in _tl_ipairs(cv.tuple) do
                   elements = self:expand_type(node, elements, c)
                   typs[last_array_idx] = untuple(c)
                   last_array_idx = last_array_idx + 1
@@ -639,7 +657,7 @@ local function infer_table_literal(self, node, children)
       local pure_array = true
       if not is_not_tuple then
          local last_t
-         for _, current_t in pairs(typs) do
+         for _, current_t in _tl_pairs(typs) do
             if last_t then
                if not self:same_type(last_t, current_t) then
                   pure_array = false
@@ -672,7 +690,7 @@ local function infer_table_literal(self, node, children)
       end
    elseif is_record and is_map then
       if keys.typename == "string" then
-         for _, fname in ipairs(field_order) do
+         for _, fname in _tl_ipairs(field_order) do
             values = self:expand_type(node, values, fields[fname])
          end
          t = a_type(node, "map", { keys = keys, values = values })
@@ -683,7 +701,7 @@ local function infer_table_literal(self, node, children)
       local pure_array = true
       if not is_not_tuple then
          local last_t
-         for _, current_t in pairs(typs) do
+         for _, current_t in _tl_pairs(typs) do
             if last_t then
                if not self:same_type(last_t, current_t) then
                   pure_array = false
@@ -726,7 +744,7 @@ end
 local function total_check_key(key, seen_keys, is_total, missing)
    if not seen_keys[key] then
       missing = missing or {}
-      table.insert(missing, tostring(key))
+      _tl_table.insert(missing, tostring(key))
       return false, missing
    end
    return is_total, missing
@@ -735,7 +753,7 @@ end
 local function total_record_check(t, seen_keys)
    local is_total = true
    local missing
-   for _, key in ipairs(t.field_order) do
+   for _, key in _tl_ipairs(t.field_order) do
       local ftype = t.fields[key]
       if not (ftype.typename == "typedecl" or (ftype.typename == "function" and ftype.is_record_function)) then
          is_total, missing = total_check_key(key, seen_keys, is_total, missing)
@@ -748,11 +766,11 @@ local function total_map_check(keys, seen_keys)
    local is_total = true
    local missing
    if keys.typename == "enum" then
-      for _, key in ipairs(sorted_keys(keys.enumset)) do
+      for _, key in _tl_ipairs(sorted_keys(keys.enumset)) do
          is_total, missing = total_check_key(key, seen_keys, is_total, missing)
       end
    elseif keys.typename == "boolean" then
-      for _, key in ipairs({ true, false }) do
+      for _, key in _tl_ipairs({ true, false }) do
          is_total, missing = total_check_key(key, seen_keys, is_total, missing)
       end
    else
@@ -786,7 +804,7 @@ end
 local function count_scope_vars(self)
    local n = 0
    for i = 1, #self.st do
-      for _, _ in pairs(self.st[i].vars) do
+      for _, _ in _tl_pairs(self.st[i].vars) do
          n = n + 1
       end
    end
@@ -870,7 +888,7 @@ visit_node.cbs = {
    ["local_declaration"] = {
       before = function(self, node)
          if self.collector then
-            for _, var in ipairs(node.vars) do
+            for _, var in _tl_ipairs(node.vars) do
                self.collector.reserve_symbol_list_slot(var)
             end
          end
@@ -881,7 +899,7 @@ visit_node.cbs = {
 
          local encountered_close = false
          local infertypes = get_assignment_values(node, valtuple, #node.vars)
-         for i, var in ipairs(node.vars) do
+         for i, var in _tl_ipairs(node.vars) do
             if var.attribute == "close" then
                if self.env.opts.gen_target ~= "5.4" and self.env.opts.gen_target ~= "5.5" then
                   self.errs:add(var, "<close> attribute is only valid for Lua 5.4+ (current target is " .. tostring(self.env.opts.gen_target) .. ")")
@@ -903,7 +921,7 @@ visit_node.cbs = {
                end
             end
 
-            assert(var)
+            _tl_assert(var)
             self:add_var(var, var.tk, t, var.attribute, is_localizing_a_variable(node, i) and "localizing")
             if var.elide_type then
                self.errs:add_warning("hint", node, "hint: consider using 'local type' instead")
@@ -938,7 +956,7 @@ visit_node.cbs = {
          local valtuple = children[3]
 
          local infertypes = get_assignment_values(node, valtuple, #node.vars)
-         for i, var in ipairs(node.vars) do
+         for i, var in _tl_ipairs(node.vars) do
             local _, t, is_inferred = self:determine_declaration_type(var, node, infertypes, i)
 
             if var.attribute == "close" then
@@ -959,12 +977,12 @@ visit_node.cbs = {
       before_exp = set_expected_types_to_decltuple,
       after = function(self, node, children)
          local vartuple = children[1]
-         assert(vartuple.typename == "tuple")
+         _tl_assert(vartuple.typename == "tuple")
          local vartypes = vartuple.tuple
          local valtuple = children[3]
-         assert(valtuple.typename == "tuple")
+         _tl_assert(valtuple.typename == "tuple")
          local valtypes = get_assignment_values(node, valtuple, #vartypes)
-         for i, vartype in ipairs(vartypes) do
+         for i, vartype in _tl_ipairs(vartypes) do
             local varnode = node.vars[i]
             local varname = varnode.tk
             local valtype = valtypes.tuple[i]
@@ -1007,7 +1025,7 @@ visit_node.cbs = {
          end
 
          local all_return = true
-         for _, b in ipairs(node.if_blocks) do
+         for _, b in _tl_ipairs(node.if_blocks) do
             if not b.block_returns then
                all_return = false
                break
@@ -1079,7 +1097,7 @@ visit_node.cbs = {
          if scope.pending_labels and scope.pending_labels[label_id] then
             if not node.is_end_of_block then
                local n_scope_vars = count_scope_vars(self)
-               for _, goto_node in ipairs(scope.pending_labels[label_id]) do
+               for _, goto_node in _tl_ipairs(scope.pending_labels[label_id]) do
                   if n_scope_vars > goto_node.n_scope_vars then
                      self.errs:add(goto_node, "goto jumps into scope of a local variable")
                   end
@@ -1111,7 +1129,7 @@ visit_node.cbs = {
             local scope = self.st[#self.st]
             scope.pending_labels = scope.pending_labels or {}
             scope.pending_labels[label_id] = scope.pending_labels[label_id] or {}
-            table.insert(scope.pending_labels[label_id], node)
+            _tl_table.insert(scope.pending_labels[label_id], node)
             node.n_scope_vars = count_scope_vars(self)
          end
 
@@ -1133,7 +1151,7 @@ visit_node.cbs = {
       end,
       before_statements = function(self, node, children)
          local exptuple = children[2]
-         assert(exptuple.typename == "tuple")
+         _tl_assert(exptuple.typename == "tuple")
          local exptypes = exptuple.tuple
 
          local exp1 = node.exps[1]
@@ -1164,7 +1182,7 @@ visit_node.cbs = {
 
             local last
             local rets = exp1type.rets
-            for i, v in ipairs(node.vars) do
+            for i, v in _tl_ipairs(node.vars) do
                local r = rets.tuple[i]
                if not r then
                   if rets.is_va then
@@ -1230,14 +1248,14 @@ visit_node.cbs = {
       before = function(self, node)
          local rets = self:find_var_type("@return")
          if rets and rets.typename == "tuple" then
-            for i, exp in ipairs(node.exps) do
+            for i, exp in _tl_ipairs(node.exps) do
                exp.expected = rets.tuple[i]
             end
          end
       end,
       after = function(self, node, children)
          local got = children[1]
-         assert(got.typename == "tuple")
+         _tl_assert(got.typename == "tuple")
          local got_t = got.tuple
          local n_got = #got_t
 
@@ -1288,7 +1306,7 @@ visit_node.cbs = {
                local w = (node.exps[i] and node.exps[i].x) and
                node.exps[i] or
                node.exps
-               assert(w and w.x)
+               _tl_assert(w and w.x)
                assert_is_a(self, w, got_t[i], e, what)
             end
          end
@@ -1300,7 +1318,7 @@ visit_node.cbs = {
       after = function(self, node, children)
          local tuple = flat_tuple(node, children)
 
-         for i, t in ipairs(tuple.tuple) do
+         for i, t in _tl_ipairs(tuple.tuple) do
             local ok, err = ensure_not_abstract(t, node[i])
             if not ok then
                self.errs:add(node[i], err)
@@ -1324,27 +1342,27 @@ visit_node.cbs = {
             end
 
             if decltype.typename == "tupletable" then
-               for _, child in ipairs(node) do
+               for _, child in _tl_ipairs(node) do
                   local n = child.key.constnum
                   if n and is_positive_int(n) then
                      child.value.expected = decltype.types[n]
                   end
                end
             elseif decltype.elements then
-               for _, child in ipairs(node) do
+               for _, child in _tl_ipairs(node) do
                   if child.key.constnum then
                      child.value.expected = decltype.elements
                   end
                end
             elseif decltype.typename == "map" then
-               for _, child in ipairs(node) do
+               for _, child in _tl_ipairs(node) do
                   child.key.expected = decltype.keys
                   child.value.expected = decltype.values
                end
             end
 
             if decltype.fields then
-               for _, child in ipairs(node) do
+               for _, child in _tl_ipairs(node) do
                   if child.key.conststr then
                      child.value.expected = decltype.fields[child.key.conststr]
                   end
@@ -1375,7 +1393,7 @@ visit_node.cbs = {
             local single_table_type
             local single_table_rt
 
-            for _, t in ipairs(decltype.types) do
+            for _, t in _tl_ipairs(decltype.types) do
                local rt = self:to_structural(t)
                if is_lua_table_type(rt) then
                   if single_table_type then
@@ -1411,7 +1429,7 @@ visit_node.cbs = {
 
          local seen_keys = {}
 
-         for i, child in ipairs(children) do
+         for i, child in _tl_ipairs(children) do
             local cvtype = untuple(child.vtype)
             local ck = child.kname
             local cktype = child.ktype
@@ -1445,7 +1463,7 @@ visit_node.cbs = {
                local cv = child.vtype
                if cv.typename == "tuple" and i == #children and node[i].key_parsed == "implicit" then
 
-                  for ti, tt in ipairs(cv.tuple) do
+                  for ti, tt in _tl_ipairs(cv.tuple) do
                      assert_is_a(self, node[i], tt, decltype.elements, node, "expected an array: at index " .. tostring(i + ti - 1))
                   end
                else
@@ -1519,16 +1537,16 @@ visit_node.cbs = {
       end,
       before_statements = function(self, node, children)
          local args = children[2]
-         assert(args.typename == "tuple")
+         _tl_assert(args.typename == "tuple")
 
          self:add_internal_function_variables(node, args)
          self:add_function_definition_for_recursion(node, args, self.feat_arity)
       end,
       after = function(self, node, children)
          local args = children[2]
-         assert(args.typename == "tuple")
+         _tl_assert(args.typename == "tuple")
          local rets = children[3]
-         assert(rets.typename == "tuple")
+         _tl_assert(rets.typename == "tuple")
 
          self:end_function_scope(node)
 
@@ -1552,9 +1570,9 @@ visit_node.cbs = {
       end,
       after = function(self, node, children)
          local args = children[2]
-         assert(args.typename == "tuple")
+         _tl_assert(args.typename == "tuple")
          local rets = children[3]
-         assert(rets.typename == "tuple")
+         _tl_assert(rets.typename == "tuple")
 
          self:end_function_scope(node)
 
@@ -1590,16 +1608,16 @@ visit_node.cbs = {
       end,
       before_statements = function(self, node, children)
          local args = children[2]
-         assert(args.typename == "tuple")
+         _tl_assert(args.typename == "tuple")
 
          self:add_internal_function_variables(node, args)
          self:add_function_definition_for_recursion(node, args, self.feat_arity)
       end,
       after = function(self, node, children)
          local args = children[2]
-         assert(args.typename == "tuple")
+         _tl_assert(args.typename == "tuple")
          local rets = children[3]
-         assert(rets.typename == "tuple")
+         _tl_assert(rets.typename == "tuple")
 
          self:end_function_scope(node)
          if node.is_predeclared_local_function or (node.implicit_global_function and not self.feat_lax) then
@@ -1625,7 +1643,7 @@ visit_node.cbs = {
 
 
          if rtype.typename == "generic" then
-            for _, typ in ipairs(rtype.typeargs) do
+            for _, typ in _tl_ipairs(rtype.typeargs) do
                self:add_var(nil, typ.typearg, a_type(typ, "typearg", {
                   typearg = typ.typearg,
                   constraint = typ.constraint,
@@ -1635,9 +1653,9 @@ visit_node.cbs = {
       end,
       before_statements = function(self, node, children)
          local args = children[3]
-         assert(args.typename == "tuple")
+         _tl_assert(args.typename == "tuple")
          local rets = children[4]
-         assert(rets.typename == "tuple")
+         _tl_assert(rets.typename == "tuple")
 
          local t = children[1]
          local rtype = self:to_structural(resolve_typedecl(t))
@@ -1739,7 +1757,7 @@ visit_node.cbs = {
 
 
                rtype.fields[node.name.tk] = fn_type
-               table.insert(rtype.field_order, node.name.tk)
+               _tl_table.insert(rtype.field_order, node.name.tk)
 
                if self.collector then
                   self.env.reporter:add_field(rtype, node.name.tk, fn_type)
@@ -1771,7 +1789,7 @@ visit_node.cbs = {
 
          local expected = node.expected
          if expected and expected.typename == "function" then
-            for i, t in ipairs(expected.args.tuple) do
+            for i, t in _tl_ipairs(expected.args.tuple) do
                if node.args[i] then
                   node.args[i].expected = t
                end
@@ -1780,15 +1798,15 @@ visit_node.cbs = {
       end,
       before_statements = function(self, node, children)
          local args = children[1]
-         assert(args.typename == "tuple")
+         _tl_assert(args.typename == "tuple")
 
          self:add_internal_function_variables(node, args)
       end,
       after = function(self, node, children)
          local args = children[1]
-         assert(args.typename == "tuple")
+         _tl_assert(args.typename == "tuple")
          local rets = children[2]
-         assert(rets.typename == "tuple")
+         _tl_assert(rets.typename == "tuple")
 
          self:end_function_scope(node)
 
@@ -1806,15 +1824,15 @@ visit_node.cbs = {
       end,
       before_exp = function(self, node, children)
          local args = children[1]
-         assert(args.typename == "tuple")
+         _tl_assert(args.typename == "tuple")
 
          self:add_internal_function_variables(node, args)
       end,
       after = function(self, node, children)
          local args = children[1]
-         assert(args.typename == "tuple")
+         _tl_assert(args.typename == "tuple")
          local rets = children[2]
-         assert(rets.typename == "tuple")
+         _tl_assert(rets.typename == "tuple")
 
          self:end_function_scope(node)
          return wrap_generic_if_typeargs(node.typeargs, a_function(node, {
@@ -1886,7 +1904,7 @@ visit_node.cbs = {
                end
                local e1args = e1type.args.tuple
                local at = argdelta
-               for _, typ in ipairs(e1args) do
+               for _, typ in _tl_ipairs(e1args) do
                   at = at + 1
                   if node.e2[at] then
                      node.e2[at].expected = self:infer_at(node.e2[at], typ)
@@ -1930,7 +1948,7 @@ visit_node.cbs = {
                   self.errs:add_unknown_dot(node, node.e1.e1.tk .. "." .. node.e1.e2.tk)
                end
             end
-            assert(gb.typename == "tuple")
+            _tl_assert(gb.typename == "tuple")
             local t = self:type_check_funcall(node, ua, gb)
             return t
 
@@ -1970,14 +1988,14 @@ visit_node.cbs = {
          if node.op.op == "." then
             node.receiver = ua
 
-            assert(node.e2.kind == "identifier")
+            _tl_assert(node.e2.kind == "identifier")
             local bnode = node_at(node.e2, {
                tk = node.e2.tk,
                kind = "string",
             })
             local btype = a_type(node.e2, "string", { literal = node.e2.tk })
             local t = self:type_check_index(node.e1, bnode, ua, btype)
-            if t.needs_compat then
+            if t.needs_compat and node.e1.compat_ref == node.e1.tk and self.env.opts.gen_compat ~= "off" then
                node.op.needs_compat = true
             end
 
@@ -1996,6 +2014,7 @@ visit_node.cbs = {
                   convert_is_of_union_to_or_of_is(self, node, ra, rb)
                else
                   self:check_metamethod(node, "__is", ra, resolve_typedecl(rb), ua, ub)
+                  if not node.expanded then mark_runtime_type(self, node, rb) end
                   self.fdb:set_is(node, node.e1.tk, ub)
                end
             else
@@ -2168,7 +2187,7 @@ visit_node.cbs = {
 
             if not t and ra.fields then
                if ra.interface_list then
-                  for _, iface in ipairs(ra.interface_list) do
+                  for _, iface in _tl_ipairs(ra.interface_list) do
                      if types_op[iface.typename] then
                         t = a_type(node, types_op[iface.typename], {})
                         break
@@ -2282,7 +2301,11 @@ visit_node.cbs = {
             t, node.attribute = self:simulate_g()
          else
             local use = node.is_lvalue and "lvalue" or "use"
-            t, node.attribute = self:find_var_type(node.tk, use)
+            local resolved, attribute, _, compat = self:find_var_type(node.tk, use)
+            t, node.attribute = resolved, attribute
+            if compat and self.env.opts.gen_compat ~= "off" then
+               node.compat_ref = node.tk
+            end
          end
          if not t then
             if self.feat_lax then
@@ -2516,7 +2539,7 @@ visit_type.cbs = {
       after = function(self, typ, children)
          local i = 1
          if typ.interface_list then
-            for j, _ in ipairs(typ.interface_list) do
+            for j, _ in _tl_ipairs(typ.interface_list) do
                local iface = children[i]
                if iface.typename == "array" then
                   typ.interface_list[j] = iface
@@ -2542,7 +2565,7 @@ visit_type.cbs = {
             if ftype.typename == "function" then
                if ftype.macroexp then
                   fmacros = fmacros or {}
-                  table.insert(fmacros, ftype)
+                  _tl_table.insert(fmacros, ftype)
                end
 
                if ftype.is_method then
@@ -2569,7 +2592,7 @@ visit_type.cbs = {
             if ftype.typename == "function" then
                if ftype.macroexp then
                   fmacros = fmacros or {}
-                  table.insert(fmacros, ftype)
+                  _tl_table.insert(fmacros, ftype)
                end
                ftype.is_method = metamethod_is_method[name]
             end
@@ -2588,7 +2611,7 @@ visit_type.cbs = {
          end
 
          if fmacros then
-            for _, t in ipairs(fmacros) do
+            for _, t in _tl_ipairs(fmacros) do
                local macroexp_type = traverse_nodes(self, t.macroexp, visit_node, visit_type)
 
                macroexps.check_arg_use(self, t.macroexp)
@@ -2662,7 +2685,7 @@ visit_type.cbs = {
             local scope = self.st[#self.st]
             scope.pending_nominals = scope.pending_nominals or {}
             scope.pending_nominals[name] = scope.pending_nominals[name] or {}
-            table.insert(scope.pending_nominals[name], typ)
+            _tl_table.insert(scope.pending_nominals[name], typ)
          end
          return typ
       end,

@@ -173,6 +173,14 @@ function lua_generator.generate(ast: Node, gen_target: GenTarget, opts?: Options
       return table.concat(out)
    end
 
+   local function first_fragment(out: Output): string
+      local fragment = out[1]
+      while type(fragment) == "table" do
+         fragment = (fragment as Output)[1]
+      end
+      return fragment
+   end
+
    local function print_record_def(typ: RecordLikeType): string
       local out: {string} = { "{" }
       local i = 0
@@ -211,7 +219,7 @@ function lua_generator.generate(ast: Node, gen_target: GenTarget, opts?: Options
 
    local function emit_exactly(_: nil, node: Node, _children: {Output}): Output
       local out: Output = { y = node.y, h = 0 }
-      add_string(out, node.tk)
+      add_string(out, node.compat_alias or node.tk)
       return out
    end
 
@@ -630,18 +638,25 @@ function lua_generator.generate(ast: Node, gen_target: GenTarget, opts?: Options
                while ct is NominalType and ct.resolved do
                   ct = ct.resolved
                end
-               if ct.typename == "integer" then
-                  table.insert(out, "math.type(")
+               local runtime_type = node.runtime_type or ct.typename
+               if runtime_type == "integer" then
+                  table.insert(out, (node.compat_alias or "math.type") .. "(")
                   add_child(out, children[1], "", indent)
-                  table.insert(out, ") == \"integer\"")
-               elseif ct.typename == "nil" then
+                  -- The checker binds the helper. A later emitter may target another Lua version.
+                  local predicate = node.compat_alias and node.compat_ref == "integer"
+                  table.insert(out, predicate and ")" or ") == \"integer\"")
+               elseif runtime_type == "nil" then
                   add_child(out, children[1], "", indent)
                   table.insert(out, " == nil")
                else
-                  table.insert(out, "type(")
+                  table.insert(out, (node.compat_alias or "type") .. "(")
                   add_child(out, children[1], "", indent)
                   table.insert(out, ") == \"")
-                  add_child(out, children[3], "", indent)
+                  if node.runtime_type then
+                     table.insert(out, node.runtime_type)
+                  else
+                     add_child(out, children[3], "", indent)
+                  end
                   table.insert(out, "\"")
                end
             elseif spaced_op[node.op.arity][node.op.op] or tight_op[node.op.arity][node.op.op] then
@@ -651,6 +666,10 @@ function lua_generator.generate(ast: Node, gen_target: GenTarget, opts?: Options
                   table.insert(children[1], ")")
                end
                if node.op.arity == 1 then
+                  -- A cast can disappear between two minus signs and turn them into a comment.
+                  if node.op.op == "-" and first_fragment(children[1]) == "-" then
+                     space = " "
+                  end
                   table.insert(out, node.op.op)
                   add_child(out, children[1], space, indent)
                elseif node.op.arity == 2 then

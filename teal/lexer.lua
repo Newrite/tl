@@ -1,4 +1,4 @@
-local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local ipairs = _tl_compat and _tl_compat.ipairs or ipairs; local string = _tl_compat and _tl_compat.string or string; local table = _tl_compat and _tl_compat.table or table
+local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local _tl_ipairs = _tl_compat and _tl_compat.ipairs or ipairs; local _tl_string = _tl_compat and _tl_compat.string or string; local _tl_table = _tl_compat and _tl_compat.table or table
 
 
 local errors = require("teal.errors")
@@ -168,57 +168,57 @@ do
       ["["] = "got [",
    }
 
-   for c = string.byte("a"), string.byte("z") do
-      lex_any_char_states[string.char(c)] = "identifier"
+   for c = _tl_string.byte("a"), _tl_string.byte("z") do
+      lex_any_char_states[_tl_string.char(c)] = "identifier"
    end
-   for c = string.byte("A"), string.byte("Z") do
-      lex_any_char_states[string.char(c)] = "identifier"
+   for c = _tl_string.byte("A"), _tl_string.byte("Z") do
+      lex_any_char_states[_tl_string.char(c)] = "identifier"
    end
    lex_any_char_states["_"] = "identifier"
 
-   for c = string.byte("1"), string.byte("9") do
-      lex_any_char_states[string.char(c)] = "number dec"
+   for c = _tl_string.byte("1"), _tl_string.byte("9") do
+      lex_any_char_states[_tl_string.char(c)] = "number dec"
    end
 
    local lex_word = {}
-   for c = string.byte("a"), string.byte("z") do
-      lex_word[string.char(c)] = true
+   for c = _tl_string.byte("a"), _tl_string.byte("z") do
+      lex_word[_tl_string.char(c)] = true
    end
-   for c = string.byte("A"), string.byte("Z") do
-      lex_word[string.char(c)] = true
+   for c = _tl_string.byte("A"), _tl_string.byte("Z") do
+      lex_word[_tl_string.char(c)] = true
    end
-   for c = string.byte("0"), string.byte("9") do
-      lex_word[string.char(c)] = true
+   for c = _tl_string.byte("0"), _tl_string.byte("9") do
+      lex_word[_tl_string.char(c)] = true
    end
    lex_word["_"] = true
 
    local lex_decimals = {}
-   for c = string.byte("0"), string.byte("9") do
-      lex_decimals[string.char(c)] = true
+   for c = _tl_string.byte("0"), _tl_string.byte("9") do
+      lex_decimals[_tl_string.char(c)] = true
    end
 
    local lex_hexadecimals = {}
-   for c = string.byte("0"), string.byte("9") do
-      lex_hexadecimals[string.char(c)] = true
+   for c = _tl_string.byte("0"), _tl_string.byte("9") do
+      lex_hexadecimals[_tl_string.char(c)] = true
    end
-   for c = string.byte("a"), string.byte("f") do
-      lex_hexadecimals[string.char(c)] = true
+   for c = _tl_string.byte("a"), _tl_string.byte("f") do
+      lex_hexadecimals[_tl_string.char(c)] = true
    end
-   for c = string.byte("A"), string.byte("F") do
-      lex_hexadecimals[string.char(c)] = true
+   for c = _tl_string.byte("A"), _tl_string.byte("F") do
+      lex_hexadecimals[_tl_string.char(c)] = true
    end
 
    local lex_any_char_kinds = {}
    local single_char_kinds = { "[", "]", "(", ")", "{", "}", ",", ";", "?", "$" }
-   for _, c in ipairs(single_char_kinds) do
+   for _, c in _tl_ipairs(single_char_kinds) do
       lex_any_char_kinds[c] = c
    end
-   for _, c in ipairs({ "#", "+", "*", "|", "&", "%", "^", "!" }) do
+   for _, c in _tl_ipairs({ "#", "+", "*", "|", "&", "%", "^", "!" }) do
       lex_any_char_kinds[c] = "op"
    end
 
    local lex_space = {}
-   for _, c in ipairs({ " ", "\t", "\v", "\n", "\r" }) do
+   for _, c in _tl_ipairs({ " ", "\t", "\v", "\n", "\r" }) do
       lex_space[c] = true
    end
 
@@ -361,7 +361,7 @@ do
 
       local function add_syntax_error(msg)
          local t = tokens[nt]
-         table.insert(errs, {
+         _tl_table.insert(errs, {
             filename = filename,
             y = t.y,
             x = t.x,
@@ -591,7 +591,7 @@ do
                   state = "pragma any"
                else
                   state = "comment short"
-                  table.remove(tokens)
+                  _tl_table.remove(tokens)
                   nt = nt - 1
                   drop_token()
                end
@@ -809,7 +809,7 @@ do
          add_comment(input:sub(ti, #input))
       end
 
-      table.insert(tokens, { x = x + 1, y = y, tk = "$EOF$", kind = "$EOF$", comments = comments })
+      _tl_table.insert(tokens, { x = x + 1, y = y, tk = "$EOF$", kind = "$EOF$", comments = comments })
 
       return tokens, errs
    end

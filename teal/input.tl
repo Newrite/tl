@@ -10,11 +10,7 @@ local type Result = environment.Result
 local record input
 end
 
-function input.check(env: Env, filename: string, code: string): Result
-   if env.loaded and env.loaded[filename] then
-      return env.loaded[filename]
-   end
-
+function input.check_source(env: Env, filename: string, code: string): Result
    local program, syntax_errors = parser.parse(code, filename)
 
    if (not env.keep_going) and #syntax_errors > 0 then
@@ -26,6 +22,14 @@ function input.check(env: Env, filename: string, code: string): Result
    result.syntax_errors = syntax_errors
 
    return result
+end
+
+function input.check(env: Env, filename: string, code: string): Result
+   if env.loaded and env.loaded[filename] then
+      return env.loaded[filename]
+   end
+
+   return input.check_source(env, filename, code)
 end
 
 return input

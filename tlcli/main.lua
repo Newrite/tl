@@ -1,4 +1,4 @@
-local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local ipairs = _tl_compat and _tl_compat.ipairs or ipairs; local os = _tl_compat and _tl_compat.os or os; local table = _tl_compat and _tl_compat.table or table; local _tl_table_unpack = unpack or table.unpack
+local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local _tl_ipairs = _tl_compat and _tl_compat.ipairs or ipairs; local _tl_os = _tl_compat and _tl_compat.os or os; local _tl_table_unpack = unpack or table.unpack
 
 
 
@@ -124,7 +124,7 @@ return function(...)
 
    if args["version"] then
       print(teal.version())
-      os.exit(0)
+      _tl_os.exit(0)
    end
 
    local cmd = args["command"]
@@ -132,13 +132,13 @@ return function(...)
       print(parser:get_usage())
       print()
       print("Error: a command is required")
-      os.exit(1)
+      _tl_os.exit(1)
    end
 
    local tlconfig, cfg_warnings = configuration.get()
    configuration.merge_config_and_args(tlconfig, args)
    if cfg_warnings and not args["quiet"] then
-      for _, v in ipairs(cfg_warnings) do
+      for _, v in _tl_ipairs(cfg_warnings) do
          common.printerr(v)
       end
    end

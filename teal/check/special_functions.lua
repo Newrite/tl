@@ -1,4 +1,4 @@
-local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local assert = _tl_compat and _tl_compat.assert or assert; local string = _tl_compat and _tl_compat.string or string; local table = _tl_compat and _tl_compat.table or table
+local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local _tl_assert = _tl_compat and _tl_compat.assert or assert; local _tl_table = _tl_compat and _tl_compat.table or table
 
 
 
@@ -65,7 +65,7 @@ local function special_pcall_xpcall(self, node, a, b, argdelta)
       return a_type(node, "tuple", { tuple = { bool } })
    end
 
-   local ftype = table.remove(b.tuple, 1)
+   local ftype = _tl_table.remove(b.tuple, 1)
 
 
 
@@ -76,7 +76,7 @@ local function special_pcall_xpcall(self, node, a, b, argdelta)
    if isx then
       base_nargs = 2
       local arg2 = node.e2[2]
-      local msgh = table.remove(b.tuple, 1)
+      local msgh = _tl_table.remove(b.tuple, 1)
       local msgh_type = a_function(arg2, {
          min_arity = self.feat_arity and 1 or 0,
          args = a_type(arg2, "tuple", { tuple = { a_type(arg2, "any", {}) } }),
@@ -88,7 +88,7 @@ local function special_pcall_xpcall(self, node, a, b, argdelta)
       end
    end
    for i = base_nargs + 1, #node.e2 do
-      table.insert(fe2, node.e2[i])
+      _tl_table.insert(fe2, node.e2[i])
    end
    local fnode = node_at(node, {
       kind = "op",
@@ -100,7 +100,7 @@ local function special_pcall_xpcall(self, node, a, b, argdelta)
    if rets.typename == "invalid" then
       return rets
    end
-   table.insert(rets.tuple, 1, bool)
+   _tl_table.insert(rets.tuple, 1, bool)
    return rets
 end
 
@@ -230,10 +230,10 @@ local function parse_pattern_string(node, pat, inclempty)
 
       if c == "(" and peek == ")" then
 
-         table.insert(results, a_type(node, "integer", {}))
+         _tl_table.insert(results, a_type(node, "integer", {}))
          i = i + 2
       elseif c == "(" then
-         table.insert(results, a_type(node, "string", {}))
+         _tl_table.insert(results, a_type(node, "string", {}))
          unclosed = unclosed + 1
          i = i + 1
       elseif c == ")" then
@@ -273,11 +273,11 @@ local function parse_format_string(node, pat)
          return nil, "missing pattern specifier at end"
       end
       if c:match("[AaEefGg]") then
-         table.insert(results, a_type(node, "number", {}))
+         _tl_table.insert(results, a_type(node, "number", {}))
       elseif c:match("[cdiouXx]") then
-         table.insert(results, a_type(node, "integer", {}))
+         _tl_table.insert(results, a_type(node, "integer", {}))
       elseif c == "q" then
-         table.insert(results,
+         _tl_table.insert(results,
          a_type(node, "union", { types = {
             a_type(node, "string", {}),
             a_type(node, "number", {}),
@@ -287,7 +287,7 @@ local function parse_format_string(node, pat)
          } }))
 
       elseif c == "p" or c == "s" then
-         table.insert(results, a_type(node, "any", {}))
+         _tl_table.insert(results, a_type(node, "any", {}))
       elseif c == "%" then
 
       else
@@ -355,7 +355,7 @@ local function parse_pack_string(node, pat)
          if skip_next then
             skip_next = false
          else
-            table.insert(results, to_add)
+            _tl_table.insert(results, to_add)
          end
       end
    end
@@ -429,7 +429,7 @@ local special_functions = {
          return a_type(node, "tuple", { tuple = { a_type(node, "any", {}) } })
       end
 
-      local module_name = assert(node.e2[1].conststr)
+      local module_name = _tl_assert(node.e2[1].conststr)
       local t, module_filename = self.env:require_module(module_name)
       if not t then
          return self:invalid_at(node, "module not found: '" .. module_name .. "'")
@@ -492,7 +492,7 @@ local special_functions = {
             end
          end
 
-         table.insert(items, 1, a_type(node, "string", {}))
+         _tl_table.insert(items, 1, a_type(node, "string", {}))
 
          if #items ~= #b.tuple then
             return self:invalid_at(node, "wrong number of arguments (given " .. #b.tuple .. ", expects " .. #items .. ")")
@@ -526,7 +526,7 @@ local special_functions = {
             end
          end
 
-         table.insert(items, a_type(node, "integer", {}))
+         _tl_table.insert(items, a_type(node, "integer", {}))
 
 
          rets = a_type(node, "tuple", { tuple = items })
@@ -555,7 +555,7 @@ local special_functions = {
             end
          end
 
-         table.insert(items, 1, a_type(node, "string", {}))
+         _tl_table.insert(items, 1, a_type(node, "string", {}))
 
          if #items ~= #b.tuple then
             return self:invalid_at(node, "wrong number of arguments (given " .. #b.tuple .. ", expects " .. #items .. ")")
@@ -621,8 +621,8 @@ local special_functions = {
             end
          end
 
-         table.insert(items, 1, a_type(pat, "integer", {}))
-         table.insert(items, 1, a_type(pat, "integer", {}))
+         _tl_table.insert(items, 1, a_type(pat, "integer", {}))
+         _tl_table.insert(items, 1, a_type(pat, "integer", {}))
 
 
          rets = a_type(node, "tuple", { tuple = items })

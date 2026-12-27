@@ -1,4 +1,4 @@
-local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local ipairs = _tl_compat and _tl_compat.ipairs or ipairs; local table = _tl_compat and _tl_compat.table or table
+local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local _tl_ipairs = _tl_compat and _tl_compat.ipairs or ipairs; local _tl_table = _tl_compat and _tl_compat.table or table
 local teal = require("teal.init")
 local common = require("tlcli.common")
 
@@ -20,7 +20,7 @@ local function report_errors(category, errors)
       local n = #errors
       common.printerr("========================================")
       common.printerr(n .. " " .. category .. (n ~= 1 and "s" or "") .. ":")
-      for _, err in ipairs(errors) do
+      for _, err in _tl_ipairs(errors) do
          common.printerr(err.filename .. ":" .. err.y .. ":" .. err.x .. ": " .. (err.msg or ""))
       end
       common.printerr("----------------------------------------")
@@ -37,10 +37,10 @@ local function filter_warnings(tlconfig, errs)
    for i = #errs.warnings, 1, -1 do
       local w = errs.warnings[i]
       if tlconfig._disabled_warnings_set[w.tag] then
-         table.remove(errs.warnings, i)
+         _tl_table.remove(errs.warnings, i)
       elseif tlconfig._warning_errors_set[w.tag] then
-         local err = table.remove(errs.warnings, i)
-         table.insert(errs.type_errors, err)
+         local err = _tl_table.remove(errs.warnings, i)
+         _tl_table.insert(errs.type_errors, err)
       end
    end
 end

@@ -1,4 +1,4 @@
-local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local assert = _tl_compat and _tl_compat.assert or assert; local ipairs = _tl_compat and _tl_compat.ipairs or ipairs; local math = _tl_compat and _tl_compat.math or math; local pairs = _tl_compat and _tl_compat.pairs or pairs; local string = _tl_compat and _tl_compat.string or string; local table = _tl_compat and _tl_compat.table or table; local type = type
+local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local _tl_assert = _tl_compat and _tl_compat.assert or assert; local _tl_ipairs = _tl_compat and _tl_compat.ipairs or ipairs; local _tl_math = _tl_compat and _tl_compat.math or math; local _tl_pairs = _tl_compat and _tl_compat.pairs or pairs; local _tl_string = _tl_compat and _tl_compat.string or string; local _tl_table = _tl_compat and _tl_compat.table or table; local _tl_type = type
 
 
 
@@ -247,7 +247,7 @@ end
 function Context:simulate_g()
 
    local globals = {}
-   for k, v in pairs(self.st[1].vars) do
+   for k, v in _tl_pairs(self.st[1].vars) do
       if k:sub(1, 1) ~= "@" then
          globals[k] = v.t
       end
@@ -316,7 +316,7 @@ end
 function Context:assert_resolved_typevars_at(w, t)
    local ret, errs = self:resolve_typevars(t)
    if errs then
-      assert(w.y)
+      _tl_assert(w.y)
       self.errs:add_prefixing(w, errs, "")
    end
 
@@ -340,7 +340,7 @@ function Context:infer_at(w, t)
    if ret == t or t.typename == "typevar" then
       ret = shallow_copy_new_type(ret)
    end
-   assert(w.f)
+   _tl_assert(w.f)
    ret.inferred_at = w
    return ret
 end
@@ -357,7 +357,7 @@ end
 
 function Context:infer_emptytable_from_unresolved_value(w, u, values)
    local et = u.emptytable_type
-   assert(et.typename == "emptytable", u.typename)
+   _tl_assert(et.typename == "emptytable", u.typename)
    local keys = et.keys
    if not (values.typename == "emptytable" or values.typename == "unresolved_emptytable_value") then
       local infer_to = is_numeric_type(keys) and
@@ -412,7 +412,7 @@ do
       for i = #copy.typeargs, 1, -1 do
          local r = resolved[copy.typeargs[i].typearg]
          if r then
-            table.remove(copy.typeargs, i)
+            _tl_table.remove(copy.typeargs, i)
          end
       end
       if not copy.typeargs[1] then
@@ -521,7 +521,7 @@ function Context:fresh_typeargs(g)
 end
 
 function Context:find_var_type(name, use)
-   local var = self:find_var(name, use)
+   local var, scope = self:find_var(name, use)
    if var then
       local t = var.t
       if t.typename == "unresolved_typearg" then
@@ -532,15 +532,15 @@ function Context:find_var_type(name, use)
          t = self:fresh_typeargs(t)
       end
 
-      return t, var.attribute
+      return t, var.attribute, nil, scope == 1 and var.needs_compat
    end
 end
 
 do
    local function unresolved_typeargs_for(g)
       local ts = {}
-      for _, ta in ipairs(g.typeargs) do
-         table.insert(ts, a_type(ta, "unresolved_typearg", {
+      for _, ta in _tl_ipairs(g.typeargs) do
+         _tl_table.insert(ts, a_type(ta, "unresolved_typearg", {
             constraint = ta.constraint,
          }))
       end
@@ -556,9 +556,9 @@ do
          typeargs = unresolved_typeargs_for(g)
       end
 
-      assert(#g.typeargs == #typeargs)
+      _tl_assert(#g.typeargs == #typeargs)
 
-      for i, ta in ipairs(g.typeargs) do
+      for i, ta in _tl_ipairs(g.typeargs) do
          self:add_var(nil, ta.typearg, typeargs[i])
       end
       local applied, errs = self:resolve_typevars(g)
@@ -582,7 +582,7 @@ end
 function Context:widen_in_scope(n, var)
    local scope = self.st[n]
    local v = scope.vars[var]
-   assert(v, "no " .. var .. " in scope")
+   _tl_assert(v, "no " .. var .. " in scope")
    local specialization = scope.vars[var].is_specialized
    if (not specialization) or
       not (specialization == "narrow" or
@@ -654,7 +654,7 @@ function Context:collect_if_widens(widens)
    local scope = st[#st]
    if scope.widens then
       widens = widens or {}
-      for k, _ in pairs(scope.widens) do
+      for k, _ in _tl_pairs(scope.widens) do
          widens[k] = true
       end
       scope.widens = nil
@@ -663,7 +663,7 @@ function Context:collect_if_widens(widens)
 end
 
 function Context:widen_all(widens, widen_types)
-   for name, _ in pairs(widens) do
+   for name, _ in _tl_pairs(widens) do
       local curr = self:find_var(name, "check_only")
       local prev = widen_types[name]
       if (not prev) or (curr and not self:same_type(curr.t, prev)) then
@@ -673,7 +673,7 @@ function Context:widen_all(widens, widen_types)
 end
 
 function Context:begin_scope(node)
-   table.insert(self.st, { vars = {} })
+   _tl_table.insert(self.st, { vars = {} })
 
    if self.collector and node then
       self.collector.begin_symbol_list_scope(node)
@@ -691,16 +691,16 @@ function Context:end_scope(node)
    local widen_types
    if scope.widens then
       widen_types = {}
-      for name, _ in pairs(scope.widens) do
+      for name, _ in _tl_pairs(scope.widens) do
          local var = self:find_var(name, "check_only")
          widen_types[name] = var.t
       end
    end
 
-   table.remove(st)
+   _tl_table.remove(st)
    local next_scope = st[#st]
 
-   assert(not scope.is_transaction)
+   _tl_assert(not scope.is_transaction)
 
    variables.close_types(scope)
    self.errs:check_var_usage(scope)
@@ -719,10 +719,10 @@ function Context:end_scope(node)
 
    if scope.pending_labels then
       if next_scope.pending_labels then
-         for name, nodes in pairs(scope.pending_labels) do
-            for _, n in ipairs(nodes) do
+         for name, nodes in _tl_pairs(scope.pending_labels) do
+            for _, n in _tl_ipairs(nodes) do
                next_scope.pending_labels[name] = next_scope.pending_labels[name] or {}
-               table.insert(next_scope.pending_labels[name], n)
+               _tl_table.insert(next_scope.pending_labels[name], n)
             end
          end
       else
@@ -732,10 +732,10 @@ function Context:end_scope(node)
 
    if scope.pending_nominals then
       if next_scope.pending_nominals then
-         for name, typs in pairs(scope.pending_nominals) do
-            for _, typ in ipairs(typs) do
+         for name, typs in _tl_pairs(scope.pending_nominals) do
+            for _, typ in _tl_ipairs(typs) do
                next_scope.pending_nominals[name] = next_scope.pending_nominals[name] or {}
-               table.insert(next_scope.pending_nominals[name], typ)
+               _tl_table.insert(next_scope.pending_nominals[name], typ)
             end
          end
       else
@@ -757,10 +757,10 @@ end
 function Context:rollback_scope_transaction()
    local st = self.st
    local scope = st[#st]
-   assert(scope.is_transaction)
+   _tl_assert(scope.is_transaction)
 
    local vars = scope.vars
-   for k, _ in pairs(vars) do
+   for k, _ in _tl_pairs(vars) do
       vars[k] = nil
    end
 
@@ -774,17 +774,17 @@ function Context:commit_scope_transaction(node)
    local scope = st[#st]
    local next_scope = st[#st - 1]
 
-   assert(scope.is_transaction)
-   assert(not scope.pending_labels)
-   assert(not scope.pending_nominals)
+   _tl_assert(scope.is_transaction)
+   _tl_assert(not scope.pending_labels)
+   _tl_assert(not scope.pending_nominals)
 
-   for name, var in pairs(scope.vars) do
+   for name, var in _tl_pairs(scope.vars) do
       local t = var.t
       next_scope.vars[name] = var
-      assert(t)
+      _tl_assert(t)
    end
 
-   table.remove(st)
+   _tl_table.remove(st)
 
    if self.collector and node then
       self.collector.end_symbol_list_scope(node)
@@ -811,11 +811,11 @@ do
       end
 
       if not found then
-         return self.errs:invalid_at(t, table.concat(t.names, ".") .. " is not a resolved type")
+         return self.errs:invalid_at(t, _tl_table.concat(t.names, ".") .. " is not a resolved type")
       end
 
       if not (found.typename == "typedecl") then
-         return self.errs:invalid_at(t, table.concat(t.names, ".") .. " is not a type")
+         return self.errs:invalid_at(t, _tl_table.concat(t.names, ".") .. " is not a type")
       end
 
       local def = found.def
@@ -824,7 +824,7 @@ do
          return def
       end
 
-      assert(not (def.typename == "nominal"))
+      _tl_assert(not (def.typename == "nominal"))
 
       t.found = found
 
@@ -849,7 +849,7 @@ do
          if not (rec.fields and rec.meta_fields and ret.fields) then
             return
          end
-         for fname, ftype in pairs(rec.meta_fields) do
+         for fname, ftype in _tl_pairs(rec.meta_fields) do
             if ret.fields[fname] then
                if not self:is_a(ftype, ret.fields[fname]) then
                   self.errs:add(ftype, fname .. " does not follow metatable contract: got %s, expected %s", ftype, ret.fields[fname])
@@ -992,7 +992,7 @@ function Context:arg_check(w, all_errs, a, b, v, mode, n)
 end
 
 function Context:to_structural(t)
-   assert(not (t.typename == "tuple"))
+   _tl_assert(not (t.typename == "tuple"))
    if t.typename == "typevar" and t.constraint then
       t = t.constraint
    end
@@ -1035,7 +1035,7 @@ function Context:type_of_self(w)
    if not t then
       return a_type(w, "invalid", {}), nil
    end
-   assert(t.typename == "typedecl")
+   _tl_assert(t.typename == "typedecl")
    return t.def, t
 end
 
@@ -1054,12 +1054,12 @@ end
 if TL_DEBUG then
    local orig_is_a = Context.is_a
    Context.is_a = function(self, t1, t2)
-      assert(type(t1) == "table")
-      assert(type(t2) == "table")
+      _tl_assert(type(t1) == "table")
+      _tl_assert(type(t2) == "table")
 
       if t1.typeid == t2.typeid then
          local st1, st2 = show_type_base(t1, false, {}), show_type_base(t2, false, {})
-         assert(st1 == st2, st1 .. " ~= " .. st2)
+         _tl_assert(st1 == st2, st1 .. " ~= " .. st2)
          return true
       end
 
@@ -1068,7 +1068,7 @@ if TL_DEBUG then
 end
 
 function Context:same_in_all_union_entries(u, check)
-   assert(#u.types > 0)
+   _tl_assert(#u.types > 0)
 
    local t1, f = check(u.types[1])
    if not t1 then
@@ -1091,7 +1091,7 @@ function Context:same_call_mt_in_all_union_entries(u)
          if call_mt.typename == "function" then
             local args_tuple = a_type(u, "tuple", { tuple = {} })
             for i = 2, #call_mt.args.tuple do
-               table.insert(args_tuple.tuple, call_mt.args.tuple[i])
+               _tl_table.insert(args_tuple.tuple, call_mt.args.tuple[i])
             end
             return args_tuple, call_mt
          end
@@ -1124,7 +1124,7 @@ function Context:resolve_for_call(func, args, is_method)
    if func.typename == "union" then
       local r = self:same_call_mt_in_all_union_entries(func)
       if r then
-         table.insert(args.tuple, 1, func.types[1])
+         _tl_table.insert(args.tuple, 1, func.types[1])
          return r, true
       end
 
@@ -1133,7 +1133,7 @@ function Context:resolve_for_call(func, args, is_method)
 
    elseif func.fields and func.meta_fields and func.meta_fields["__call"] then
       local interface_type = func
-      table.insert(args.tuple, 1, func)
+      _tl_table.insert(args.tuple, 1, func)
       func = func.meta_fields["__call"]
       func = self:to_structural(func)
 
@@ -1154,7 +1154,7 @@ end
 
 do
    local function mark_invalid_typeargs(self, typeargs)
-      for _, a in ipairs(typeargs) do
+      for _, a in _tl_ipairs(typeargs) do
          if not self:find_var_type(a.typearg) then
             if a.constraint then
                self:add_var(nil, a.typearg, a.constraint)
@@ -1203,7 +1203,7 @@ do
             local n_xs = #xt
             local n_ys = #yt
 
-            for i = from, math.max(n_xs, n_ys) do
+            for i = from, _tl_math.max(n_xs, n_ys) do
                local pos = i + delta
                local x = xt[i] or (xs.is_va and xt[n_xs]) or a_type(w, "nil", {})
                local y = yt[i] or (ys.is_va and yt[n_ys])
@@ -1314,15 +1314,15 @@ do
       local function fail_poly_call_arity(self, w, p, given)
          local expects = {}
          for _, f in self:iterate_poly(p) do
-            table.insert(expects, types.show_arity(f))
+            _tl_table.insert(expects, types.show_arity(f))
          end
-         table.sort(expects)
+         _tl_table.sort(expects)
          for i = #expects, 1, -1 do
             if expects[i] == expects[i + 1] then
-               table.remove(expects, i)
+               _tl_table.remove(expects, i)
             end
          end
-         return { errors.at(w, "wrong number of arguments (given " .. given .. ", expects " .. table.concat(expects, " or ") .. ")") }
+         return { errors.at(w, "wrong number of arguments (given " .. given .. ", expects " .. _tl_table.concat(expects, " or ") .. ")") }
       end
 
       check_poly_call = function(self, w, wargs, p, args, expected_rets, cm, argdelta, or_args, or_rets)
@@ -1334,8 +1334,8 @@ do
 
          for pass = 1, 3 do
             for i, f in self:iterate_poly(p) do
-               assert(f.typename == "function", f.typename)
-               assert(f.args)
+               _tl_assert(f.typename == "function", f.typename)
+               _tl_assert(f.args)
                first_rets = first_rets or or_rets or f.rets
 
                local wanted = #f.args.tuple
@@ -1455,12 +1455,12 @@ do
          if is_method then
             argexps = {}
             if e1.kind == "op" then
-               table.insert(argexps, e1.e1)
+               _tl_table.insert(argexps, e1.e1)
             else
-               table.insert(argexps, e1)
+               _tl_table.insert(argexps, e1)
             end
-            for _, e in ipairs(e2) do
-               table.insert(argexps, e)
+            for _, e in _tl_ipairs(e2) do
+               _tl_table.insert(argexps, e)
             end
          else
             argexps = e2
@@ -1500,7 +1500,7 @@ do
             end
          else
             if not (ftype.typename == "typedecl") then
-               table.insert(field_order, fname)
+               _tl_table.insert(field_order, fname)
                fields[fname] = self:resolve_self(ftype)
             end
          end
@@ -1510,13 +1510,13 @@ do
    local function collect_interfaces(self, list, t, seen)
       local is_userdata = t.is_userdata
       if t.interface_list then
-         for _, iface in ipairs(t.interface_list) do
+         for _, iface in _tl_ipairs(t.interface_list) do
             if iface.typename == "nominal" then
                local ri = self:resolve_nominal(iface)
                if ri.typename == "interface" then
                   if not seen[ri] then
                      seen[ri] = true
-                     table.insert(list, iface)
+                     _tl_table.insert(list, iface)
                      if ri.interfaces_expanded then
                         local _, ud = collect_interfaces(self, list, ri, seen)
                         is_userdata = is_userdata or ud
@@ -1528,7 +1528,7 @@ do
             else
                if not seen[iface] then
                   seen[iface] = true
-                  table.insert(list, iface)
+                  _tl_table.insert(list, iface)
                end
             end
          end
@@ -1547,10 +1547,10 @@ do
       local has_array_interface = false
       local has_tuple_interface = false
 
-      for _, iface in ipairs(t.interface_list) do
+      for _, iface in _tl_ipairs(t.interface_list) do
          if iface.typename == "nominal" then
             local ri = self:resolve_nominal(iface)
-            assert(ri.typename == "interface")
+            _tl_assert(ri.typename == "interface")
             add_interface_fields(self, t.fields, t.field_order, ri, iface)
             if ri.meta_fields then
                t.meta_fields = t.meta_fields or {}
@@ -1570,12 +1570,12 @@ do
             has_tuple_interface = true
             if not t.types then
                t.types = {}
-               for i, element_type in ipairs(iface.types) do
-                  table.insert(t.types, element_type)
+               for i, element_type in _tl_ipairs(iface.types) do
+                  _tl_table.insert(t.types, element_type)
                end
             else
                local existing_type_count = #t.types
-               for i, element_type in ipairs(iface.types) do
+               for i, element_type in _tl_ipairs(iface.types) do
                   if i <= existing_type_count then
 
                      if not self:same_type(element_type, t.types[i]) then
@@ -1583,7 +1583,7 @@ do
                      end
                   else
 
-                     table.insert(t.types, element_type)
+                     _tl_table.insert(t.types, element_type)
                   end
                end
             end
@@ -1593,7 +1593,7 @@ do
       if has_array_interface and has_tuple_interface and #t.types > 0 then
 
          local incompatible_tuple_array = false
-         for _, element_type in ipairs(t.types) do
+         for _, element_type in _tl_ipairs(t.types) do
             if not self:is_a(element_type, t.elements) then
                incompatible_tuple_array = true
                break
@@ -1601,17 +1601,17 @@ do
          end
 
 
-         local array_type_str = string.format("{%s}", show_type(t.elements))
+         local array_type_str = _tl_string.format("{%s}", show_type(t.elements))
          local tuple_types = {}
-         for _, element_type in ipairs(t.types) do
-            table.insert(tuple_types, show_type(element_type))
+         for _, element_type in _tl_ipairs(t.types) do
+            _tl_table.insert(tuple_types, show_type(element_type))
          end
-         local tuple_type_str = string.format("{%s}", table.concat(tuple_types, ", "))
+         local tuple_type_str = _tl_string.format("{%s}", _tl_table.concat(tuple_types, ", "))
 
 
          if incompatible_tuple_array then
 
-            self.errs:add(t, string.format("inherits incompatible array %s and tuple %s", array_type_str, tuple_type_str))
+            self.errs:add(t, _tl_string.format("inherits incompatible array %s and tuple %s", array_type_str, tuple_type_str))
          else
 
             self.errs:add_warning("inheritance", t, "inherits overlapping array %s and tuple %s", array_type_str, tuple_type_str)
@@ -1627,7 +1627,7 @@ function Context:begin_temporary_record_types(typ)
       if ftype.typename == "typedecl" then
          local def = ftype.def
          if def.typename == "nominal" then
-            assert(ftype.is_alias)
+            _tl_assert(ftype.is_alias)
             self:resolve_nominal(def)
          end
          self:add_var(nil, fname, ftype)
@@ -1709,7 +1709,7 @@ function Context:match_record_key(t, rec, key)
       end
       local def = t.def
       if def.typename == "nominal" then
-         assert(t.is_alias)
+         _tl_assert(t.is_alias)
          t = self:resolve_nominal(def)
       else
          t = def
@@ -1740,7 +1740,7 @@ function Context:match_record_key(t, rec, key)
    local keyg = key:gsub("%%", "%%%%")
 
    if t.fields then
-      assert(t.fields, "record has no fields!?")
+      _tl_assert(t.fields, "record has no fields!?")
 
       if t.fields[key] then
          local ft = t.fields[key]
@@ -1789,7 +1789,7 @@ do
          cbs = {
             ["assignment"] = {
                after = function(_, node, _children)
-                  for _, v in ipairs(node.vars) do
+                  for _, v in _tl_ipairs(node.vars) do
                      if v.kind == "variable" and v.tk == name then
                         return true
                      end
@@ -1800,9 +1800,9 @@ do
          },
          after = function(_, _node, children, ret)
             ret = ret or false
-            for _, c in ipairs(children) do
+            for _, c in _tl_ipairs(children) do
                local ca = c
-               if type(ca) == "boolean" then
+               if _tl_type(ca) == "boolean" then
                   ret = ret or c
                end
             end
@@ -1823,7 +1823,7 @@ do
       for i = #self.st, 1, -1 do
          local scope = self.st[i]
          if scope.narrows then
-            for name, _ in pairs(scope.narrows) do
+            for name, _ in _tl_pairs(scope.narrows) do
                if not node or assigned_anywhere(name, node) then
                   self:widen_in_scope(i, name)
                end
@@ -1866,7 +1866,7 @@ function Context:add_internal_function_variables(node, args)
    self:add_var(nil, "@return", node.rets or a_type(node, "tuple", { tuple = {} }))
 
    if node.typeargs then
-      for _, t in ipairs(node.typeargs) do
+      for _, t in _tl_ipairs(node.typeargs) do
          local v = self:find_var(t.typearg, "check_only")
          if not v or not v.used_as_type then
             self.errs:add(t, "type argument '%s' is not used in function signature", t)
@@ -1890,13 +1890,13 @@ end
 
 function Context:match_all_record_field_names(node, a, field_names, errmsg)
    local t
-   for _, k in ipairs(field_names) do
+   for _, k in _tl_ipairs(field_names) do
       local f = a.fields[k]
       if not t then
          t = f
       else
          if not self:same_type(f, t) then
-            errmsg = errmsg .. string.format(" (types of fields '%s' and '%s' do not match)", field_names[1], k)
+            errmsg = errmsg .. _tl_string.format(" (types of fields '%s' and '%s' do not match)", field_names[1], k)
             t = nil
             break
          end
@@ -1910,8 +1910,8 @@ function Context:match_all_record_field_names(node, a, field_names, errmsg)
 end
 
 function Context:type_check_index(anode, bnode, a, b)
-   assert(not (a.typename == "tuple"))
-   assert(not (b.typename == "tuple"))
+   _tl_assert(not (a.typename == "tuple"))
+   _tl_assert(not (b.typename == "tuple"))
 
    local ra = self:to_structural(a)
    local rb = self:to_structural(b)
@@ -1930,7 +1930,7 @@ function Context:type_check_index(anode, bnode, a, b)
 
    if ra.types and rb.typename == "integer" then
       if bnode.constnum then
-         if bnode.constnum >= 1 and bnode.constnum <= #ra.types and bnode.constnum == math.floor(bnode.constnum) then
+         if bnode.constnum >= 1 and bnode.constnum <= #ra.types and bnode.constnum == _tl_math.floor(bnode.constnum) then
             return ra.types[bnode.constnum]
          elseif ra.fields and ra.elements then
             return (ra).elements
@@ -1941,8 +1941,8 @@ function Context:type_check_index(anode, bnode, a, b)
          local type_list = ra.types
          if ra.fields and ra.elements then
             type_list = { ra.elements }
-            for _, child in ipairs(ra.types) do
-               table.insert(type_list, child)
+            for _, child in _tl_ipairs(ra.types) do
+               _tl_table.insert(type_list, child)
             end
          end
          local array_type, valid = self:arraytype_from_list(bnode, type_list)
@@ -1988,7 +1988,7 @@ function Context:type_check_index(anode, bnode, a, b)
             local t2 = shallow_copy_new_type(t)
             t2.args = shallow_copy_new_type(t.args)
             t2.args.tuple = shallow_copy_table(t2.args.tuple)
-            for i, p in ipairs(t2.args.tuple) do
+            for i, p in _tl_ipairs(t2.args.tuple) do
                if p.typename == "self" then
                   t2.args.tuple[i] = a
                end
@@ -2003,7 +2003,7 @@ function Context:type_check_index(anode, bnode, a, b)
    elseif ra.fields then
       if rb.typename == "enum" then
          local field_names = sorted_keys(rb.enumset)
-         for _, k in ipairs(field_names) do
+         for _, k in _tl_ipairs(field_names) do
             if not ra.fields[k] then
                errm, erra = "enum value '" .. k:gsub("%%", "%%%%") .. "' is not a field in %s", ra
                break
@@ -2099,7 +2099,7 @@ function Context:find_record_to_extend(exp)
       if t.typename == "typedecl" then
          local def = t.def
          if def.typename == "nominal" then
-            assert(t.is_alias)
+            _tl_assert(t.is_alias)
             t = def.resolved
          else
             t = def
@@ -2136,7 +2136,7 @@ function Context:get_self_type(exp)
             if found.typename == "typedecl" then
                local def = found.def
                if def.fields and def.fields[exp.e2.tk] then
-                  table.insert(t.names, exp.e2.tk)
+                  _tl_table.insert(t.names, exp.e2.tk)
                   local ft = def.fields[exp.e2.tk]
                   if ft.typename == "typedecl" then
                      t.found = ft
@@ -2160,7 +2160,7 @@ function Context:apply_facts(w, known)
 
    local fcts = eval_fact(self, known)
 
-   for v, f in pairs(fcts) do
+   for v, f in _tl_pairs(fcts) do
       if f.typ.typename == "invalid" then
          self.errs:add(w, "cannot resolve a type for " .. v .. " here")
       end
@@ -2181,7 +2181,7 @@ function Context:dismiss_unresolved(name)
       local scope = self.st[i]
       local uses = scope.pending_nominals and scope.pending_nominals[name]
       if uses then
-         for _, t in ipairs(uses) do
+         for _, t in _tl_ipairs(uses) do
             self:resolve_nominal(t)
          end
          scope.pending_nominals[name] = nil
@@ -2192,7 +2192,7 @@ end
 
 function Context:type_check_funcall(node, a, b, argdelta)
    if node.e1.op and node.e1.op.op == ":" then
-      table.insert(b.tuple, 1, node.e1.receiver)
+      _tl_table.insert(b.tuple, 1, node.e1.receiver)
       argdelta = -1
    else
       argdelta = argdelta or 0
@@ -2287,7 +2287,7 @@ function Context:determine_declaration_type(var, node, infertypes, i)
             if not valnode.is_total then
                local missing = ""
                if valnode.missing then
-                  missing = " (missing: " .. table.concat(valnode.missing, ", ") .. ")"
+                  missing = " (missing: " .. _tl_table.concat(valnode.missing, ", ") .. ")"
                end
                local ri = self:to_structural(infertype)
                if ri.typename == "map" then

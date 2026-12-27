@@ -1,15 +1,15 @@
-local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local io = _tl_compat and _tl_compat.io or io; local os = _tl_compat and _tl_compat.os or os; local package = _tl_compat and _tl_compat.package or package; local pairs = _tl_compat and _tl_compat.pairs or pairs; local string = _tl_compat and _tl_compat.string or string; local table = _tl_compat and _tl_compat.table or table; local common = {}
+local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local _tl_io = _tl_compat and _tl_compat.io or io; local _tl_os = _tl_compat and _tl_compat.os or os; local _tl_package = _tl_compat and _tl_compat.package or package; local _tl_pairs = _tl_compat and _tl_compat.pairs or pairs; local _tl_table = _tl_compat and _tl_compat.table or table; local common = {}
 
 
 
-common.sep = package.config:sub(1, 1)
+common.sep = _tl_package.config:sub(1, 1)
 
 function common.keys(m)
    local keys = {}
-   for k, _ in pairs(m) do
-      table.insert(keys, k)
+   for k, _ in _tl_pairs(m) do
+      _tl_table.insert(keys, k)
    end
-   table.sort(keys)
+   _tl_table.sort(keys)
    return keys
 end
 
@@ -29,9 +29,9 @@ do
       if cd_cache then
          return cd_cache
       end
-      local wd = os.getenv("PWD")
+      local wd = _tl_os.getenv("PWD")
       if not wd then
-         local pd = io.popen("cd", "r")
+         local pd = _tl_io.popen("cd", "r")
          wd = pd:read("*l")
          pd:close()
       end
@@ -62,16 +62,16 @@ do
          if piece == ".." then
             local prev = pieces[#pieces]
             if not prev or prev == ".." then
-               table.insert(pieces, "..")
+               _tl_table.insert(pieces, "..")
             elseif prev ~= "" then
-               table.remove(pieces)
+               _tl_table.remove(pieces)
             end
          elseif piece ~= "." then
-            table.insert(pieces, piece)
+            _tl_table.insert(pieces, piece)
          end
       end
 
-      filename = (drive .. root .. table.concat(pieces, "/")):gsub("/*$", "")
+      filename = (drive .. root .. _tl_table.concat(pieces, "/")):gsub("/*$", "")
 
       if common.sep == "\\" then
          filename = filename:gsub("/", "\\")
@@ -115,12 +115,12 @@ function common.get_output_filename(file_name, root, outdir, custom_ext)
 end
 
 function common.printerr(s)
-   io.stderr:write(s .. "\n")
+   _tl_io.stderr:write(s .. "\n")
 end
 
 function common.die(msg)
    common.printerr(msg)
-   os.exit(1)
+   _tl_os.exit(1)
 end
 
 return common

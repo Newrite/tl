@@ -62,6 +62,9 @@ Once `tl` is in your path, there are a few subcommands:
 `tl` also supports some [compiler options](https://teal-language.org/book/latest/compiler_options.html).
 These can either be specified on the command line or inside a tlconfig.lua file at the root of your project.
 
+See the [LuaJIT example](examples/lua51-compat/README.md) for a Lua 5.1 project
+using bitwise operators, floor division and runtime type tests.
+
 ### Building projects with Cyan
 
 To build whole projects, you probably won't want to run `tl` on each

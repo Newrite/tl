@@ -1,7 +1,47 @@
 local tl = require("teal.api.v2")
 local util = require("spec.util")
 
+describe("tl.generate", function()
+   it("supports runtime primitive type tests on a parse-only AST", function()
+      local source = [[
+         return function(value: any)
+            return value is integer, value is nil, value is number, value is string
+         end
+      ]]
+      local output = [[
+         return function(value)
+            return math.type(value) == "integer", value == nil, type(value) == "number", type(value) == "string"
+         end
+      ]]
+      local ast, errors = tl.parse(source, "parse-only.tl")
+      assert.same({}, errors)
+      for _, target in ipairs({ "5.1", "5.3", "5.4" }) do
+         util.assert_line_by_line(output, assert(tl.generate(ast, target)))
+      end
+   end)
+end)
+
 describe("tl.gen", function()
+   it("checks each anonymous input even when reusing the environment", function()
+      local env = assert(tl.new_env())
+      local first = assert(tl.gen("return 1", env))
+      local second = assert(tl.gen("return 2", env))
+      assert.equal(1, assert((loadstring or load)(first))())
+      assert.equal(2, assert((loadstring or load)(second))())
+
+      local bad = tl.check_string("local =", env)
+      assert.is_true(#bad.syntax_errors > 0)
+      local good = tl.check_string("return 3", env)
+      assert.same({}, good.syntax_errors)
+      assert.same({}, good.type_errors)
+      local entries = 0
+      for _, filename in ipairs(env.loaded_order) do
+         if filename == good.filename then entries = entries + 1 end
+      end
+      assert.equal(1, entries)
+      assert.equal(good, env.loaded[good.filename])
+   end)
+
    it("can deal with semicolons to address grammar ambiguity", function()
       local input = [[
          local function f<A>(g: A): A return g end

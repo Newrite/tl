@@ -1,4 +1,4 @@
-local type = type; local environment = require("teal.environment")
+local _tl_type = type; local environment = require("teal.environment")
 
 
 
@@ -84,7 +84,7 @@ v1.init_env = function(lax, gen_compat, gen_target, predefined)
    local opts = {
       defaults = {
          feat_lax = (lax and "on" or "off"),
-         gen_compat = ((type(gen_compat) == "string") and gen_compat) or
+         gen_compat = ((_tl_type(gen_compat) == "string") and gen_compat) or
          (gen_compat == false and "off") or
          (gen_compat == true or gen_compat == nil) and "optional",
          gen_target = gen_target or
@@ -121,7 +121,7 @@ end
 
 v1.pretty_print_ast = function(ast, gen_target, mode)
    local opts
-   if type(mode) == "table" then
+   if _tl_type(mode) == "table" then
       opts = mode
    elseif mode == true then
       opts = lua_generator.fast_opts

@@ -1,4 +1,4 @@
-local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local io = _tl_compat and _tl_compat.io or io; local ipairs = _tl_compat and _tl_compat.ipairs or ipairs; local os = _tl_compat and _tl_compat.os or os; local package = _tl_compat and _tl_compat.package or package; local string = _tl_compat and _tl_compat.string or string; local table = _tl_compat and _tl_compat.table or table
+local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local _tl_io = _tl_compat and _tl_compat.io or io; local _tl_ipairs = _tl_compat and _tl_compat.ipairs or ipairs; local _tl_os = _tl_compat and _tl_compat.os or os; local _tl_package = _tl_compat and _tl_compat.package or package; local _tl_table = _tl_compat and _tl_compat.table or table
 
 
 
@@ -11,14 +11,14 @@ local driver = {}
 
 
 local function filename_to_module_name(filename)
-   local path = os.getenv("TL_PATH") or package.path
+   local path = _tl_os.getenv("TL_PATH") or _tl_package.path
    for entry in path:gmatch("[^;]+") do
       local escaped = entry:gsub("%.", "%%.")
       local lua_pat = "^" .. escaped:gsub("%?", ".+") .. "$"
       local d_tl_pat = lua_pat:gsub("%%.lua%$", "%%.d%%.tl$")
       local tl_pat = lua_pat:gsub("%%.lua%$", "%%.tl$")
 
-      for _, pat in ipairs({ tl_pat, d_tl_pat, lua_pat }) do
+      for _, pat in _tl_ipairs({ tl_pat, d_tl_pat, lua_pat }) do
          local cap = filename:match(pat)
          if cap then
             return (cap:gsub("[/\\]", "."))
@@ -33,7 +33,7 @@ end
 function driver.setup_compiler(tlconfig)
    tlconfig._init_env_modules = tlconfig._init_env_modules or {}
    if tlconfig.global_env_def then
-      table.insert(tlconfig._init_env_modules, 1, tlconfig.global_env_def)
+      _tl_table.insert(tlconfig._init_env_modules, 1, tlconfig.global_env_def)
    end
 
    local opts = {
@@ -49,7 +49,7 @@ function driver.setup_compiler(tlconfig)
 
    local compiler = teal.compiler(opts)
 
-   for _, name in ipairs(tlconfig._init_env_modules) do
+   for _, name in _tl_ipairs(tlconfig._init_env_modules) do
       local _, _, err = compiler:require(name)
       if err then
          common.die("Error: " .. err)
@@ -81,7 +81,7 @@ function driver.process_module(compiler, filename)
 
    if is_stdin then
       module_name = "stdin"
-      input, err = compiler:input(io.input():read("*a"), "<stdin>")
+      input, err = compiler:input(_tl_io.input():read("*a"), "<stdin>")
    else
       module_name = filename_to_module_name(filename)
       input, err = compiler:open(filename)

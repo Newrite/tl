@@ -1,4 +1,4 @@
-local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local assert = _tl_compat and _tl_compat.assert or assert; local ipairs = _tl_compat and _tl_compat.ipairs or ipairs; local table = _tl_compat and _tl_compat.table or table; local type = type
+local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local _tl_assert = _tl_compat and _tl_compat.assert or assert; local _tl_ipairs = _tl_compat and _tl_compat.ipairs or ipairs; local _tl_table = _tl_compat and _tl_compat.table or table; local _tl_type = type
 
 
 local tldebug = require("teal.debug")
@@ -85,7 +85,7 @@ local recurse_type
 
 local function aggregate_type_walker(s, ast, visit)
    local xs = {}
-   for i, child in ipairs(ast.types) do
+   for i, child in _tl_ipairs(ast.types) do
       xs[i] = recurse_type(s, child, visit)
    end
    return xs
@@ -94,27 +94,27 @@ end
 local function record_like_type_walker(s, ast, visit)
    local xs = {}
    if ast.interface_list then
-      for _, child in ipairs(ast.interface_list) do
-         table.insert(xs, recurse_type(s, child, visit))
+      for _, child in _tl_ipairs(ast.interface_list) do
+         _tl_table.insert(xs, recurse_type(s, child, visit))
       end
    end
    if ast.elements then
-      table.insert(xs, recurse_type(s, ast.elements, visit))
+      _tl_table.insert(xs, recurse_type(s, ast.elements, visit))
    end
    if ast.fields then
       for _, child in traversal.fields_of(ast) do
-         table.insert(xs, recurse_type(s, child, visit))
+         _tl_table.insert(xs, recurse_type(s, child, visit))
       end
    end
    if ast.meta_fields then
       for _, child in traversal.fields_of(ast, "meta") do
-         table.insert(xs, recurse_type(s, child, visit))
+         _tl_table.insert(xs, recurse_type(s, child, visit))
       end
    end
 
    if ast.types then
-      for _, child in ipairs(ast.types) do
-         table.insert(xs, recurse_type(s, child, visit))
+      for _, child in _tl_ipairs(ast.types) do
+         _tl_table.insert(xs, recurse_type(s, child, visit))
       end
    end
    return xs
@@ -145,15 +145,15 @@ local type_walkers = {
 
    ["generic"] = function(s, ast, visit)
       local xs = {}
-      for _, child in ipairs(ast.typeargs) do
-         table.insert(xs, recurse_type(s, child, visit))
+      for _, child in _tl_ipairs(ast.typeargs) do
+         _tl_table.insert(xs, recurse_type(s, child, visit))
       end
-      table.insert(xs, recurse_type(s, ast.t, visit))
+      _tl_table.insert(xs, recurse_type(s, ast.t, visit))
       return xs
    end,
    ["tuple"] = function(s, ast, visit)
       local xs = {}
-      for i, child in ipairs(ast.tuple) do
+      for i, child in _tl_ipairs(ast.tuple) do
          xs[i] = recurse_type(s, child, visit)
       end
       return xs
@@ -172,13 +172,13 @@ local type_walkers = {
    ["function"] = function(s, ast, visit)
       local xs = {}
       if ast.args then
-         for _, child in ipairs(ast.args.tuple) do
-            table.insert(xs, recurse_type(s, child, visit))
+         for _, child in _tl_ipairs(ast.args.tuple) do
+            _tl_table.insert(xs, recurse_type(s, child, visit))
          end
       end
       if ast.rets then
-         for _, child in ipairs(ast.rets.tuple) do
-            table.insert(xs, recurse_type(s, child, visit))
+         for _, child in _tl_ipairs(ast.rets.tuple) do
+            _tl_table.insert(xs, recurse_type(s, child, visit))
          end
       end
       return xs
@@ -186,8 +186,8 @@ local type_walkers = {
    ["nominal"] = function(s, ast, visit)
       local xs = {}
       if ast.typevals then
-         for _, child in ipairs(ast.typevals) do
-            table.insert(xs, recurse_type(s, child, visit))
+         for _, child in _tl_ipairs(ast.typevals) do
+            _tl_table.insert(xs, recurse_type(s, child, visit))
          end
       end
       return xs
@@ -233,7 +233,7 @@ recurse_type = function(s, ast, visit)
 
    local xs
    local walker = type_walkers[ast.typename]
-   if not (type(walker) == "boolean") then
+   if not (_tl_type(walker) == "boolean") then
       xs = walker(s, ast, visit)
    end
 
@@ -256,7 +256,7 @@ end
 
 local function recurse_typeargs(s, ast, visit_type)
    if ast.typeargs then
-      for _, typearg in ipairs(ast.typeargs) do
+      for _, typearg in _tl_ipairs(ast.typeargs) do
          recurse_type(s, typearg, visit_type)
       end
    end
@@ -305,7 +305,7 @@ function traversal.traverse_nodes(s, root,
    local recurse
 
    local function walk_children(ast, xs)
-      for i, child in ipairs(ast) do
+      for i, child in _tl_ipairs(ast) do
          xs[i] = recurse(child)
       end
    end
@@ -384,8 +384,8 @@ function traversal.traverse_nodes(s, root,
       end,
 
       ["if"] = function(ast, xs)
-         for _, e in ipairs(ast.if_blocks) do
-            table.insert(xs, recurse(e))
+         for _, e in _tl_ipairs(ast.if_blocks) do
+            _tl_table.insert(xs, recurse(e))
          end
       end,
 
@@ -490,7 +490,7 @@ function traversal.traverse_nodes(s, root,
 
    recurse = function(ast)
       local xs = {}
-      local kind = assert(ast.kind)
+      local kind = _tl_assert(ast.kind)
       local kprint
 
       local cbs = visit_node.cbs
@@ -515,7 +515,7 @@ function traversal.traverse_nodes(s, root,
       if fn then
          fn(ast, xs)
       else
-         assert(no_traverse_nodes[kind], kind)
+         _tl_assert(no_traverse_nodes[kind], kind)
       end
 
       local ret

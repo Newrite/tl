@@ -1,4 +1,4 @@
-local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local ipairs = _tl_compat and _tl_compat.ipairs or ipairs; local pairs = _tl_compat and _tl_compat.pairs or pairs
+local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local _tl_ipairs = _tl_compat and _tl_compat.ipairs or ipairs; local _tl_pairs = _tl_compat and _tl_compat.pairs or pairs
 
 
 local parser = require("teal.parser")
@@ -27,7 +27,7 @@ local macroexps = {}
 local function traverse_macroexp(macroexp, on_arg_id, on_node)
    local root = macroexp.exp
    local argnames = {}
-   for i, a in ipairs(macroexp.args) do
+   for i, a in _tl_ipairs(macroexp.args) do
       argnames[a.tk] = i
    end
 
@@ -86,13 +86,13 @@ function macroexps.expand(orignode, args, macroexp)
       local out = shallow_copy_table(orig)
 
       local map = {}
-      for _, pair in pairs(children) do
+      for _, pair in _tl_pairs(children) do
          if type(pair) == "table" then
             map[pair[1]] = pair[2]
          end
       end
 
-      for k, v in pairs(orig) do
+      for k, v in _tl_pairs(orig) do
          if type(v) == "table" and map[v] then
             (out)[k] = map[v]
          end
@@ -127,10 +127,10 @@ function macroexps.apply(orignode)
    local expanded = orignode.expanded
    orignode.expanded = nil
 
-   for k, _ in pairs(orignode) do
+   for k, _ in _tl_pairs(orignode) do
       (orignode)[k] = nil
    end
-   for k, v in pairs(expanded) do
+   for k, v in _tl_pairs(expanded) do
       (orignode)[k] = v
    end
 end

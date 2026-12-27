@@ -520,8 +520,8 @@ function Context:fresh_typeargs(g: GenericType): GenericType
    return newg
 end
 
-function Context:find_var_type(name: string, use?: VarUse): Type, Attribute, Type
-   local var = self:find_var(name, use)
+function Context:find_var_type(name: string, use?: VarUse): Type, Attribute, Type, boolean
+   local var, scope = self:find_var(name, use)
    if var then
       local t = var.t
       if t is UnresolvedTypeArgType then
@@ -532,7 +532,7 @@ function Context:find_var_type(name: string, use?: VarUse): Type, Attribute, Typ
          t = self:fresh_typeargs(t)
       end
 
-      return t, var.attribute
+      return t, var.attribute, nil, scope == 1 and var.needs_compat
    end
 end
 

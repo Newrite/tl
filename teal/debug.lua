@@ -1,4 +1,4 @@
-local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local assert = _tl_compat and _tl_compat.assert or assert; local debug = _tl_compat and _tl_compat.debug or debug; local io = _tl_compat and _tl_compat.io or io; local math = _tl_compat and _tl_compat.math or math; local _tl_math_maxinteger = math.maxinteger or math.pow(2, 53); local os = _tl_compat and _tl_compat.os or os; local string = _tl_compat and _tl_compat.string or string
+local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local _tl_assert = _tl_compat and _tl_compat.assert or assert; local _tl_debug = _tl_compat and _tl_compat.debug or debug; local _tl_io = _tl_compat and _tl_compat.io or io; local _tl_math = _tl_compat and _tl_compat.math or math; local _tl_math_maxinteger = math.maxinteger or 9007199254740992; local _tl_os = _tl_compat and _tl_compat.os or os
 
 
 local tldebug = {}
@@ -10,15 +10,15 @@ local tldebug = {}
 
 
 function tldebug.write(...)
-   io.stderr:write(...)
+   _tl_io.stderr:write(...)
 end
 
 function tldebug.flush()
-   io.stderr:flush()
+   _tl_io.stderr:flush()
 end
 
-tldebug.TL_DEBUG = os.getenv("TL_DEBUG")
-tldebug.TL_DEBUG_FACTS = os.getenv("TL_DEBUG_FACTS")
+tldebug.TL_DEBUG = _tl_os.getenv("TL_DEBUG")
+tldebug.TL_DEBUG_FACTS = _tl_os.getenv("TL_DEBUG_FACTS")
 tldebug.TL_DEBUG_MAXLINE = _tl_math_maxinteger
 
 if tldebug.TL_DEBUG_FACTS and not tldebug.TL_DEBUG then
@@ -26,15 +26,15 @@ if tldebug.TL_DEBUG_FACTS and not tldebug.TL_DEBUG then
 end
 
 if tldebug.TL_DEBUG then
-   local max = assert(tonumber(tldebug.TL_DEBUG), "TL_DEBUG was defined, but not a number")
+   local max = _tl_assert(tonumber(tldebug.TL_DEBUG), "TL_DEBUG was defined, but not a number")
    if max < 0 then
-      tldebug.TL_DEBUG_MAXLINE = math.tointeger(-max)
+      tldebug.TL_DEBUG_MAXLINE = _tl_math.tointeger(-max)
    elseif max > 1 then
       local count = 0
       local skip
-      debug.sethook(function(event)
+      _tl_debug.sethook(function(event)
          if event == "call" or event == "tail call" or event == "return" then
-            local info = debug.getinfo(2)
+            local info = _tl_debug.getinfo(2)
 
             if skip then
                if info.name == skip and event == "return" then

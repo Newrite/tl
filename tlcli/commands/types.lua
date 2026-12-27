@@ -1,4 +1,4 @@
-local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local assert = _tl_compat and _tl_compat.assert or assert; local io = _tl_compat and _tl_compat.io or io; local ipairs = _tl_compat and _tl_compat.ipairs or ipairs; local math = _tl_compat and _tl_compat.math or math; local os = _tl_compat and _tl_compat.os or os; local pcall = _tl_compat and _tl_compat.pcall or pcall; local string = _tl_compat and _tl_compat.string or string; local type = type
+local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local _tl_assert = _tl_compat and _tl_compat.assert or assert; local _tl_io = _tl_compat and _tl_compat.io or io; local _tl_ipairs = _tl_compat and _tl_compat.ipairs or ipairs; local _tl_math = _tl_compat and _tl_compat.math or math; local _tl_os = _tl_compat and _tl_compat.os or os; local _tl_pcall = _tl_compat and _tl_compat.pcall or pcall; local _tl_string = _tl_compat and _tl_compat.string or string; local _tl_type = type
 
 
 
@@ -17,12 +17,12 @@ if not ("\0"):match("%z") then
 end
 
 local function json_escape(s)
-   return "\\u" .. string.format("%04x", s:byte())
+   return "\\u" .. _tl_string.format("%04x", s:byte())
 end
 
 local function json_out_table(fd, x)
    if x[0] == false then
-      assert(type(x) == "table")
+      _tl_assert(_tl_type(x) == "table")
       local l = #x
       if l == 0 then
          fd:write("[]")
@@ -30,15 +30,15 @@ local function json_out_table(fd, x)
       end
       fd:write("[")
       local sep = l < 10 and "," or ",\n"
-      for i, v in ipairs(x) do
+      for i, v in _tl_ipairs(x) do
          if i == l then
             sep = "]"
          end
-         if type(v) == "number" then
+         if _tl_type(v) == "number" then
             fd:write(v, sep)
-         elseif type(v) == "string" then
+         elseif _tl_type(v) == "string" then
             fd:write('"', v:gsub(json_special_codes, json_escape), '"', sep)
-         elseif type(v) == "table" then
+         elseif _tl_type(v) == "table" then
             json_out_table(fd, v)
             fd:write(sep)
          else
@@ -54,17 +54,17 @@ local function json_out_table(fd, x)
       end
       fd:write("{\"")
       local sep = ",\n\""
-      for i, k in ipairs(ks) do
+      for i, k in _tl_ipairs(ks) do
          if i == l then
             sep = "}"
          end
          local v = x[k]
-         local sk = (type(k) == "string" and k:gsub(json_special_codes, json_escape) or k)
-         if type(v) == "number" then
+         local sk = (_tl_type(k) == "string" and k:gsub(json_special_codes, json_escape) or k)
+         if _tl_type(v) == "number" then
             fd:write(sk, '":', v, sep)
-         elseif type(v) == "string" then
+         elseif _tl_type(v) == "string" then
             fd:write(sk, '":"', v:gsub(json_special_codes, json_escape), '"', sep)
-         elseif type(v) == "table" then
+         elseif _tl_type(v) == "table" then
             fd:write(sk, '":')
             json_out_table(fd, v)
             fd:write(sep)
@@ -85,12 +85,12 @@ return function(tlconfig, args)
    compiler:enable_type_reporting(true)
 
    local pcalls_ok = true
-   for i, input_file in ipairs(args["file"]) do
+   for i, input_file in _tl_ipairs(args["file"]) do
 
 
 
 
-      local pok, _, _, err = pcall(driver.process_module, compiler, input_file)
+      local pok, _, _, err = _tl_pcall(driver.process_module, compiler, input_file)
       if pok then
          if err then
             common.die(err)
@@ -109,7 +109,7 @@ return function(tlconfig, args)
 
    local tr = compiler:get_type_report()
    if not tr then
-      os.exit(1)
+      _tl_os.exit(1)
    end
 
    if not ok then
@@ -119,13 +119,13 @@ return function(tlconfig, args)
    local pos = args["position"]
    if pos then
       local lin, col = pos:match("^(%d+):?(%d*)")
-      local y = math.tointeger(lin) or 1
-      local x = math.tointeger(col) or 1
-      json_out_table(io.stdout, tr:symbols_in_scope(filename, y, x))
+      local y = _tl_math.tointeger(lin) or 1
+      local x = _tl_math.tointeger(col) or 1
+      json_out_table(_tl_io.stdout, tr:symbols_in_scope(filename, y, x))
    else
       tr.symbols = tr.symbols_by_file[filename] or { [0] = false }
-      json_out_table(io.stdout, tr)
+      json_out_table(_tl_io.stdout, tr)
    end
 
-   os.exit(ok and 0 or 1)
+   _tl_os.exit(ok and 0 or 1)
 end

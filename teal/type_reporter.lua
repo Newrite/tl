@@ -1,4 +1,4 @@
-local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local assert = _tl_compat and _tl_compat.assert or assert; local ipairs = _tl_compat and _tl_compat.ipairs or ipairs; local pairs = _tl_compat and _tl_compat.pairs or pairs; local string = _tl_compat and _tl_compat.string or string; local table = _tl_compat and _tl_compat.table or table; local types = require("teal.types")
+local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local _tl_assert = _tl_compat and _tl_compat.assert or assert; local _tl_ipairs = _tl_compat and _tl_compat.ipairs or ipairs; local _tl_pairs = _tl_compat and _tl_compat.pairs or pairs; local _tl_table = _tl_compat and _tl_compat.table or table; local types = require("teal.types")
 
 
 
@@ -205,14 +205,14 @@ function type_reporter.new()
    }, { __index = TypeReporter })
 
    local names = {}
-   for name, _ in pairs(types.simple_types) do
-      table.insert(names, name)
+   for name, _ in _tl_pairs(types.simple_types) do
+      _tl_table.insert(names, name)
    end
-   table.sort(names)
+   _tl_table.sort(names)
 
-   for _, name in ipairs(names) do
+   for _, name in _tl_ipairs(names) do
       local ti = {
-         t = assert(typename_to_typecode[name]),
+         t = _tl_assert(typename_to_typecode[name]),
          str = name,
       }
       local n = self.next_num
@@ -226,13 +226,13 @@ end
 
 function TypeReporter:store_function(ti, rt)
    local args = {}
-   for _, fnarg in ipairs(rt.args.tuple) do
-      table.insert(args, mark_array({ self:get_typenum(fnarg), nil }))
+   for _, fnarg in _tl_ipairs(rt.args.tuple) do
+      _tl_table.insert(args, mark_array({ self:get_typenum(fnarg), nil }))
    end
    ti.args = mark_array(args)
    local rets = {}
-   for _, fnarg in ipairs(rt.rets.tuple) do
-      table.insert(rets, mark_array({ self:get_typenum(fnarg), nil }))
+   for _, fnarg in _tl_ipairs(rt.rets.tuple) do
+      _tl_table.insert(rets, mark_array({ self:get_typenum(fnarg), nil }))
    end
    ti.rets = mark_array(rets)
    ti.vararg = not not rt.args.is_va
@@ -246,7 +246,7 @@ function TypeReporter:get_typenum(t)
       return n
    end
 
-   assert(t.typeid)
+   _tl_assert(t.typeid)
 
    n = self.typeid_to_num[t.typeid]
    if n then
@@ -270,18 +270,18 @@ function TypeReporter:get_typenum(t)
    local typeargs
    if rt.typename == "generic" then
       typeargs = mark_array({})
-      for _, typearg in ipairs(rt.typeargs) do
+      for _, typearg in _tl_ipairs(rt.typeargs) do
          local tn
          if typearg.constraint then
             tn = self:get_typenum(typearg.constraint)
          end
-         table.insert(typeargs, mark_array({ typearg.typearg, tn }))
+         _tl_table.insert(typeargs, mark_array({ typearg.typearg, tn }))
       end
       rt = rt.t
    end
 
    local ti = {
-      t = assert(typename_to_typecode[rt.typename]),
+      t = _tl_assert(typename_to_typecode[rt.typename]),
       str = show_type(t, true),
       file = t.f,
       y = t.y,
@@ -300,12 +300,12 @@ function TypeReporter:get_typenum(t)
          rt = t
       end
    end
-   assert(not (rt.typename == "typedecl"))
+   _tl_assert(not (rt.typename == "typedecl"))
 
    if rt.fields then
 
       local r = {}
-      for _, k in ipairs(rt.field_order) do
+      for _, k in _tl_ipairs(rt.field_order) do
          local v = rt.fields[k]
          r[k] = self:get_typenum(v)
       end
@@ -313,7 +313,7 @@ function TypeReporter:get_typenum(t)
       if rt.meta_fields then
 
          local m = {}
-         for _, k in ipairs(rt.meta_field_order) do
+         for _, k in _tl_ipairs(rt.meta_field_order) do
             local v = rt.meta_fields[k]
             m[k] = self:get_typenum(v)
          end
@@ -334,8 +334,8 @@ function TypeReporter:get_typenum(t)
       self:store_function(ti, rt)
    elseif rt.types then
       local tis = {}
-      for _, pt in ipairs(rt.types) do
-         table.insert(tis, self:get_typenum(pt))
+      for _, pt in _tl_ipairs(rt.types) do
+         _tl_table.insert(tis, self:get_typenum(pt))
       end
       ti.types = mark_array(tis)
    end
@@ -346,7 +346,7 @@ end
 function TypeReporter:add_field(rtype, fname, ftype)
    local n = self:get_typenum(rtype)
    local ti = self.tr.types[n]
-   assert(ti.fields)
+   _tl_assert(ti.fields)
    ti.fields[fname] = self:get_typenum(ftype)
 end
 
@@ -419,7 +419,7 @@ function TypeReporter:get_collector(filename)
          symbol_list_n = symbol_list_n - 1
       else
          symbol_list_n = symbol_list_n + 1
-         symbol_list[symbol_list_n] = { y = assert(node.yend), x = assert(node.xend), name = "@}" }
+         symbol_list[symbol_list_n] = { y = _tl_assert(node.yend), x = _tl_assert(node.xend), name = "@}" }
       end
    end
 
@@ -440,7 +440,7 @@ function TypeReporter:store_result(collector, globals)
       local p = 0
       local n_stack, p_stack = {}, {}
       local level = 0
-      for i, s in ipairs(symbol_list) do
+      for i, s in _tl_ipairs(symbol_list) do
          if s.typ then
             n = n + 1
          elseif s.name == "@{" then
@@ -466,7 +466,7 @@ function TypeReporter:store_result(collector, globals)
       local stack = {}
       local level = 0
       local i = 0
-      for _, s in ipairs(symbol_list) do
+      for _, s in _tl_ipairs(symbol_list) do
          if not s.skip then
             i = i + 1
             local id
@@ -483,13 +483,13 @@ function TypeReporter:store_result(collector, globals)
                id = other - 1
             end
             local sym = mark_array({ s.y, s.x, s.name, id })
-            table.insert(symbols, sym)
+            _tl_table.insert(symbols, sym)
          end
       end
    end
 
    local gkeys = sorted_keys(globals)
-   for _, name in ipairs(gkeys) do
+   for _, name in _tl_ipairs(gkeys) do
       if name:sub(1, 1) ~= "@" then
          local var = globals[name]
          tr.globals[name] = self:get_typenum(var.t)

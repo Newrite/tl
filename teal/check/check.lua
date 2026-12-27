@@ -1,4 +1,4 @@
-local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local assert = _tl_compat and _tl_compat.assert or assert; local context = require("teal.check.context")
+local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local _tl_assert = _tl_compat and _tl_compat.assert or assert; local context = require("teal.check.context")
 local Context = context.Context
 
 local tldebug = require("teal.debug")
@@ -100,7 +100,7 @@ local function patch_visitors(my_visit_node,
 end
 
 function check.check(ast, env, filename)
-   assert(filename)
+   _tl_assert(filename)
 
    local self = Context.new(env, filename)
 
@@ -123,7 +123,7 @@ function check.check(ast, env, filename)
 
    end
 
-   assert(ast.kind == "statements")
+   _tl_assert(ast.kind == "statements")
    traverse_nodes(self, ast, visit_node, visit_type)
 
    local global_scope = self.st[1]

@@ -1,4 +1,4 @@
-local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local io = _tl_compat and _tl_compat.io or io; local os = _tl_compat and _tl_compat.os or os; local package = _tl_compat and _tl_compat.package or package; local string = _tl_compat and _tl_compat.string or string; local table = _tl_compat and _tl_compat.table or table; local input = require("teal.input")
+local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local _tl_io = _tl_compat and _tl_compat.io or io; local _tl_os = _tl_compat and _tl_compat.os or os; local _tl_package = _tl_compat and _tl_compat.package or package; local _tl_table = _tl_compat and _tl_compat.table or table; local input = require("teal.input")
 
 
 
@@ -38,15 +38,15 @@ local function search_for(module_name, suffix, path, tried)
       if not entry:match("%?[/\\]init%.lua$") then
          local filename = entry:gsub("?", slash_name)
          local tl_filename = filename:gsub("%.lua$", suffix)
-         local fd = io.open(tl_filename, "rb")
+         local fd = _tl_io.open(tl_filename, "rb")
          if not fd then
-            table.insert(tried, "no file '" .. tl_filename .. "'")
+            _tl_table.insert(tried, "no file '" .. tl_filename .. "'")
 
 
             tl_filename = filename:gsub("%.lua$", "/init" .. suffix)
-            fd = io.open(tl_filename, "rb")
+            fd = _tl_io.open(tl_filename, "rb")
             if not fd then
-               table.insert(tried, "no file '" .. tl_filename .. "'")
+               _tl_table.insert(tried, "no file '" .. tl_filename .. "'")
             end
          end
 
@@ -67,7 +67,7 @@ function require_file.search_module(module_name, extension_set)
    local found
    local code
    local tried = {}
-   local path = os.getenv("TL_PATH") or package.path
+   local path = _tl_os.getenv("TL_PATH") or _tl_package.path
 
    if extension_set and extension_set[".d.tl"] then
       found, code, tried = search_for(module_name, ".d.tl", path, tried)

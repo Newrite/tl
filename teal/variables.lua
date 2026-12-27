@@ -1,4 +1,4 @@
-local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local pairs = _tl_compat and _tl_compat.pairs or pairs
+local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local _tl_pairs = _tl_compat and _tl_compat.pairs or pairs
 
 
 
@@ -60,7 +60,7 @@ local function close_nested_records(t)
    local tdef = t.def
    if tdef.fields then
       t.closed = true
-      for _, ft in pairs(tdef.fields) do
+      for _, ft in _tl_pairs(tdef.fields) do
          if ft.typename == "typedecl" then
             close_nested_records(ft)
          end
@@ -69,7 +69,7 @@ local function close_nested_records(t)
 end
 
 function variables.close_types(scope)
-   for _, var in pairs(scope.vars) do
+   for _, var in _tl_pairs(scope.vars) do
       local t = var.t
       if t.typename == "typedecl" then
          close_nested_records(t)

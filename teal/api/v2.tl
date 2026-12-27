@@ -158,22 +158,24 @@ end
 
 v2.check_string = function(teal_code: string, env?: Env, filename?: string, parse_lang?: ParseLang): Result
    env = env or environment.new()
-   if not filename then
-      filename = parse_lang == "lua" and "<input>.lua" or "<input>.tl"
+   -- An anonymous display name is not a cache key for subsequent inputs.
+   local result: Result
+   if filename then
+      result = input.check(env, filename, teal_code)
+   else
+      local display_name = parse_lang == "lua" and "<input>.lua" or "<input>.tl"
+      result = input.check_source(env, display_name, teal_code)
    end
-   local result = input.check(env, filename, teal_code)
    lua_compat.apply(result)
    return result
 end
 
 v2.gen = function(teal_code: string, env?: Env, opts?: GenerateOptions, parse_lang?: ParseLang): string, Result
    env = env or environment.new()
-   local filename = parse_lang == "lua" and "<input>.lua" or "<input>.tl"
-   local result = input.check(env, filename, teal_code)
+   local result = v2.check_string(teal_code, env, nil, parse_lang)
    if (not result.ast) or #result.syntax_errors > 0 then
       return nil, result
    end
-   lua_compat.apply(result)
    local code = lua_generator.generate(result.ast, env.opts.gen_target, opts)
    return code, result
 end

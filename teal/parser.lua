@@ -1,4 +1,4 @@
-local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local ipairs = _tl_compat and _tl_compat.ipairs or ipairs; local table = _tl_compat and _tl_compat.table or table; local ast = require("teal.ast")
+local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local _tl_ipairs = _tl_compat and _tl_compat.ipairs or ipairs; local _tl_table = _tl_compat and _tl_compat.table or table; local ast = require("teal.ast")
 local reader = require("teal.reader")
 
 
@@ -50,8 +50,8 @@ function parser.parse(input, filename, parse_lang)
    read_errs = read_errs or {}
 
    local ast_nodes, parse_errs, required = ast.parse_blocks(block_ast, filename, parse_lang)
-   for _, e in ipairs(parse_errs) do
-      table.insert(read_errs, e)
+   for _, e in _tl_ipairs(parse_errs) do
+      _tl_table.insert(read_errs, e)
    end
 
    return ast_nodes, read_errs, required
@@ -61,8 +61,8 @@ function parser.parse_program(tokens, errs, filename, parse_lang)
    errs = errs or {}
    local block_ast = reader.read_program(tokens, errs, filename, parse_lang)
    local ast_nodes, parse_errs, required = ast.parse_program_block(block_ast, filename or "input", parse_lang)
-   for _, e in ipairs(parse_errs) do
-      table.insert(errs, e)
+   for _, e in _tl_ipairs(parse_errs) do
+      _tl_table.insert(errs, e)
    end
    return ast_nodes, required
 end

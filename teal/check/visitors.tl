@@ -398,6 +398,22 @@ local function expr_is_definitely_not_closable(e: Node): boolean
    return definitely_not_closable_exprs[e.kind]
 end
 
+local function mark_runtime_type(self: Context, node: Node, t: Type)
+   local structural = self:to_structural(resolve_typedecl(t))
+   if structural is IntegerType then
+      node.runtime_type = "integer"
+      node.compat_ref = self.env.opts.gen_target == "5.1" and "integer" or "native_integer"
+   elseif structural is NilType then
+      node.runtime_type = "nil"
+   else
+      node.runtime_type = types.lua_primitives[structural.typename] or "table"
+      if structural is RecordLikeType and structural.is_userdata then
+         node.runtime_type = "userdata"
+      end
+      node.compat_ref = "type"
+   end
+end
+
 local function make_is_node(self: Context, var: Node, v: Type, t: Type): Node, integer
    local node = node_at(var, { kind = "op", op = { op = "is", arity = 2, prec = 3 } })
    node.e1 = var
@@ -405,6 +421,8 @@ local function make_is_node(self: Context, var: Node, v: Type, t: Type): Node, i
    local _, has = self:check_metamethod(node, "__is", self:to_structural(v), self:to_structural(t), v, t)
    if node.expanded then
       macroexps.apply(node)
+   else
+      mark_runtime_type(self, node, t)
    end
    self.fdb:set_is(node, var.tk, t)
    return node, has
@@ -1977,7 +1995,7 @@ visit_node.cbs = {
             })
             local btype = a_type(node.e2, "string", { literal = node.e2.tk } as StringType)
             local t = self:type_check_index(node.e1, bnode, ua, btype)
-            if t.needs_compat then
+            if t.needs_compat and node.e1.compat_ref == node.e1.tk and self.env.opts.gen_compat ~= "off" then
                node.op.needs_compat = true
             end
 
@@ -1996,6 +2014,7 @@ visit_node.cbs = {
                   convert_is_of_union_to_or_of_is(self, node, ra, rb)
                else
                   self:check_metamethod(node, "__is", ra, resolve_typedecl(rb), ua, ub)
+                  if not node.expanded then mark_runtime_type(self, node, rb) end
                   self.fdb:set_is(node, node.e1.tk, ub)
                end
             else
@@ -2282,7 +2301,11 @@ visit_node.cbs = {
             t, node.attribute = self:simulate_g()
          else
             local use: VarUse = node.is_lvalue and "lvalue" or "use"
-            t, node.attribute = self:find_var_type(node.tk, use)
+            local resolved, attribute, _, compat = self:find_var_type(node.tk, use)
+            t, node.attribute = resolved, attribute
+            if compat and self.env.opts.gen_compat ~= "off" then
+               node.compat_ref = node.tk
+            end
          end
          if not t then
             if self.feat_lax then

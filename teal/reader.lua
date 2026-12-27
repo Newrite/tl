@@ -1,4 +1,4 @@
-local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local assert = _tl_compat and _tl_compat.assert or assert; local ipairs = _tl_compat and _tl_compat.ipairs or ipairs; local math = _tl_compat and _tl_compat.math or math; local pairs = _tl_compat and _tl_compat.pairs or pairs; local string = _tl_compat and _tl_compat.string or string; local table = _tl_compat and _tl_compat.table or table; local errors = require("teal.errors")
+local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local _tl_assert = _tl_compat and _tl_compat.assert or assert; local _tl_ipairs = _tl_compat and _tl_compat.ipairs or ipairs; local _tl_math = _tl_compat and _tl_compat.math or math; local _tl_pairs = _tl_compat and _tl_compat.pairs or pairs; local _tl_string = _tl_compat and _tl_compat.string or string; local _tl_table = _tl_compat and _tl_compat.table or table; local errors = require("teal.errors")
 
 
 local lexer = require("teal.lexer")
@@ -150,11 +150,11 @@ local read_type_body_fns
 local function fail(ps, i, msg)
    if not ps.tokens[i] then
       local eof = ps.tokens[#ps.tokens]
-      table.insert(ps.errs, { filename = ps.filename, y = eof.y, x = eof.x, msg = msg or "unexpected end of file" })
+      _tl_table.insert(ps.errs, { filename = ps.filename, y = eof.y, x = eof.x, msg = msg or "unexpected end of file" })
       return #ps.tokens
    end
-   table.insert(ps.errs, { filename = ps.filename, y = ps.tokens[i].y, x = ps.tokens[i].x, msg = assert(msg, "syntax error, but no error message provided") })
-   return math.min(#ps.tokens, i + 1)
+   _tl_table.insert(ps.errs, { filename = ps.filename, y = ps.tokens[i].y, x = ps.tokens[i].x, msg = _tl_assert(msg, "syntax error, but no error message provided") })
+   return _tl_math.min(#ps.tokens, i + 1)
 end
 
 local function end_at(node, tk)
@@ -183,7 +183,7 @@ local function verify_end(ps, i, istart, node)
    end
    end_at(node, ps.tokens[i])
    if ps.end_alignment_hint then
-      table.insert(ps.errs, ps.end_alignment_hint)
+      _tl_table.insert(ps.errs, ps.end_alignment_hint)
       ps.end_alignment_hint = nil
    end
    return fail(ps, i, "syntax error, expected 'end' to close construct started at " .. ps.filename .. ":" .. ps.tokens[istart].y .. ":" .. ps.tokens[istart].x .. ":")
@@ -215,7 +215,7 @@ end
 
 local function make_comment_block(ps, c)
    local text = c.text
-   local _, newlines = string.gsub(text, "\n", "")
+   local _, newlines = _tl_string.gsub(text, "\n", "")
    local last_line = text:match("([^\n]*)$") or ""
    local cb = {
       f = ps.filename,
@@ -235,8 +235,8 @@ local function collect_comment_blocks(ps, i)
       return {}
    end
    local out = {}
-   for _, c in ipairs(t.comments) do
-      table.insert(out, make_comment_block(ps, c))
+   for _, c in _tl_ipairs(t.comments) do
+      _tl_table.insert(out, make_comment_block(ps, c))
    end
    return out
 end
@@ -322,7 +322,7 @@ end
 local function skip_type_body(ps, i)
    local tn = ps.tokens[i].tk
    i = i + 1
-   assert(read_type_body_fns[tn], tn .. " has no parse body function")
+   _tl_assert(read_type_body_fns[tn], tn .. " has no parse body function")
    local ii, tt = read_type_body(ps, i, i - 1, {}, tn)
    return ii, not not tt
 end
@@ -388,14 +388,14 @@ local function read_table_item(ps, i, n)
             i = verify_tk(try_ps, i, "=")
             i, node[BLOCK_INDEXES.LITERAL_TABLE_ITEM.TYPED_VALUE] = read_table_value(try_ps, i)
             if node[BLOCK_INDEXES.LITERAL_TABLE_ITEM.TYPED_VALUE] then
-               for _, e in ipairs(try_ps.errs) do
-                  table.insert(ps.errs, e)
+               for _, e in _tl_ipairs(try_ps.errs) do
+                  _tl_table.insert(ps.errs, e)
                end
                return i, node, n
             end
          end
 
-         table.remove(node, BLOCK_INDEXES.LITERAL_TABLE_ITEM.VALUE)
+         _tl_table.remove(node, BLOCK_INDEXES.LITERAL_TABLE_ITEM.VALUE)
          i = orig_i
       end
    end
@@ -427,7 +427,7 @@ local function read_list(ps, i, list, close, sep, read_item)
       local oldn = n
       i, item, n = read_item(ps, i, n)
       n = n or oldn
-      table.insert(list, item)
+      _tl_table.insert(list, item)
       if ps.tokens[i].tk == "," then
          i = i + 1
          if sep == "sep" and close[ps.tokens[i].tk] then
@@ -438,10 +438,10 @@ local function read_list(ps, i, list, close, sep, read_item)
          i = i + 1
       elseif not close[ps.tokens[i].tk] then
          local options = {}
-         for k, _ in pairs(close) do
-            table.insert(options, "'" .. k .. "'")
+         for k, _ in _tl_pairs(close) do
+            _tl_table.insert(options, "'" .. k .. "'")
          end
-         table.sort(options)
+         _tl_table.sort(options)
          local first = options[1]:sub(2, -2)
          local msg
 
@@ -449,8 +449,8 @@ local function read_list(ps, i, list, close, sep, read_item)
             msg = "syntax error, cannot perform an assignment here (did you mean '=='?)"
             i = failskip(ps, i, msg, read_expression, i + 1)
          else
-            table.insert(options, "','")
-            msg = "syntax error, expected one of: " .. table.concat(options, ", ")
+            _tl_table.insert(options, "','")
+            msg = "syntax error, expected one of: " .. _tl_table.concat(options, ", ")
             fail(ps, i, msg)
          end
 
@@ -458,7 +458,7 @@ local function read_list(ps, i, list, close, sep, read_item)
 
          if first ~= "}" and ps.tokens[i].y ~= ps.tokens[i - 1].y then
 
-            table.insert(ps.tokens, i, { tk = first, y = ps.tokens[i - 1].y, x = ps.tokens[i - 1].x + 1, kind = "keyword" })
+            _tl_table.insert(ps.tokens, i, { tk = first, y = ps.tokens[i - 1].y, x = ps.tokens[i - 1].x + 1, kind = "keyword" })
             return i, list
          end
       end
@@ -498,7 +498,7 @@ local function read_macro_args_with_sig(ps, i, sig)
                local lt
                ni, lt = read_nested_type(ps2, curr_i, tk0)
                if not sblk then sblk = new_block(ps2, curr_i, "statements") end
-               table.insert(sblk, lt)
+               _tl_table.insert(sblk, lt)
                curr_i = ni
                tk0 = ps2.tokens[curr_i].tk
             end
@@ -525,7 +525,7 @@ local function read_macro_args_with_sig(ps, i, sig)
                   slice[nt] = ps2.tokens[k]
                end
                nt = nt + 1
-               local eof_prev = ps2.tokens[math.max(ii, jend - 1)]
+               local eof_prev = ps2.tokens[_tl_math.max(ii, jend - 1)]
                slice[nt] = { x = eof_prev.x, y = eof_prev.y, tk = "$EOF$", kind = "$EOF$" }
                local errs2 = {}
                local block_ast = reader.read_program(slice, errs2, ps2.filename, ps2.read_lang, true, true)
@@ -568,11 +568,11 @@ local function read_macro_args_with_sig(ps, i, sig)
                   slice[nt] = ps2.tokens[k]
                end
                nt = nt + 1
-               local eof_prev = ps2.tokens[math.max(ii, j - 1)]
+               local eof_prev = ps2.tokens[_tl_math.max(ii, j - 1)]
                slice[nt] = { x = eof_prev.x, y = eof_prev.y, tk = "$EOF$", kind = "$EOF$" }
                local errs2 = {}
                local block_fallback = reader.read_program(slice, errs2, ps2.filename, ps2.read_lang, true, true)
-               for _, e in ipairs(errs2) do table.insert(ps2.errs, e) end
+               for _, e in _tl_ipairs(errs2) do _tl_table.insert(ps2.errs, e) end
                best_block = block_fallback
                best_j = j
             end
@@ -598,12 +598,12 @@ local function read_macro_args_with_sig(ps, i, sig)
                local basey = ps2.tokens[ii].y
                local ey = basey - 1
                if ey < 1 then ey = (st and st.y) or basey end
-               table.insert(ps2.errs, { filename = ps2.filename, y = ey, x = 0, msg = "wrap the statement in 'do ... end'" })
+               _tl_table.insert(ps2.errs, { filename = ps2.filename, y = ey, x = 0, msg = "wrap the statement in 'do ... end'" })
             end
 
             if sblk and best_block and best_block.kind == "statements" then
                for idx = 1, #best_block do
-                  table.insert(sblk, best_block[idx])
+                  _tl_table.insert(sblk, best_block[idx])
                end
                end_at(sblk, ps2.tokens[best_j])
                return best_j, sblk, n + 1
@@ -634,11 +634,11 @@ local function read_trying_list(ps, i, list, read_item, ret_lookahead)
    if not item then
       return i, list
    end
-   for _, e in ipairs(try_ps.errs) do
-      table.insert(ps.errs, e)
+   for _, e in _tl_ipairs(try_ps.errs) do
+      _tl_table.insert(ps.errs, e)
    end
    i = tryi
-   table.insert(list, item)
+   _tl_table.insert(list, item)
    while ps.tokens[i].tk == "," and
       (not ret_lookahead or
       (not (ps.tokens[i + 1].kind == "identifier" and
@@ -646,7 +646,7 @@ local function read_trying_list(ps, i, list, read_item, ret_lookahead)
 
       i = i + 1
       i, item = read_item(ps, i)
-      table.insert(list, item)
+      _tl_table.insert(list, item)
    end
    return i, list
 end
@@ -776,7 +776,7 @@ local function read_simple_type_or_nominal(ps, i)
       if ps.tokens[i].kind == "identifier" then
          local nom = new_block(ps, i, "identifier")
          nom.tk = ps.tokens[i].tk
-         table.insert(typ, nom)
+         _tl_table.insert(typ, nom)
          i = i + 1
       elseif ps.allow_macro_vars and ps.tokens[i].tk == "$" then
          local dtk = ps.tokens[i]
@@ -787,7 +787,7 @@ local function read_simple_type_or_nominal(ps, i)
             return fail(ps, i, "syntax error, expected identifier")
          end
          local nom = { f = ps.filename, y = dtk.y, x = dtk.x, kind = "macro_var", [BLOCK_INDEXES.MACRO_VAR.NAME] = ident, tk = "$" }
-         table.insert(typ, nom)
+         _tl_table.insert(typ, nom)
          i = i + 0
       else
          return fail(ps, i, "syntax error, expected identifier")
@@ -797,7 +797,7 @@ local function read_simple_type_or_nominal(ps, i)
    if ps.tokens[i].tk == "<" then
       local t
       i, t = read_anglebracket_list(ps, i, read_type)
-      table.insert(typ, t)
+      _tl_table.insert(typ, t)
    end
    return i, typ
 end
@@ -880,7 +880,7 @@ read_type = function(ps, i)
          if not bt then
             return i
          end
-         table.insert(u, bt)
+         _tl_table.insert(u, bt)
       end
       bt = u
    end
@@ -915,7 +915,7 @@ read_type_list = function(ps, i, mode)
       i = i + 1
       local nrets = #list
       if nrets > 0 then
-         table.insert(list, new_block(ps, i - 1, "..."))
+         _tl_table.insert(list, new_block(ps, i - 1, "..."))
       else
          fail(ps, i, "unexpected '...'")
       end
@@ -995,26 +995,26 @@ read_macro_quote = function(ps, i)
             local x = token.x + delim
             local ident_block = { f = ps.filename, y = y, x = x + 1, kind = "identifier", tk = ident }
             local mv = { f = ps.filename, y = y, x = x, kind = "macro_var", [BLOCK_INDEXES.MACRO_VAR.NAME] = ident_block, tk = "$" }
-            table.insert(splices, { idx = line_index, blk = mv })
+            _tl_table.insert(splices, { idx = line_index, blk = mv })
 
          else
-            table.insert(kept_lines, line)
+            _tl_table.insert(kept_lines, line)
          end
          line_index = line_index + 1
       end
 
-      local kept_code = table.concat(kept_lines, "\n")
+      local kept_code = _tl_table.concat(kept_lines, "\n")
       local parsed_block
       parsed_block, errs = reader.read(kept_code, ps.filename, ps.read_lang, true)
 
 
       if #splices > 0 and parsed_block and parsed_block.kind == "statements" then
          local combined = { f = ps.filename, y = token.y, x = token.x + delim, kind = "statements" }
-         for _, s in ipairs(splices) do
-            table.insert(combined, s.blk)
+         for _, s in _tl_ipairs(splices) do
+            _tl_table.insert(combined, s.blk)
          end
-         for _, stmt in ipairs(parsed_block) do
-            table.insert(combined, stmt)
+         for _, stmt in _tl_ipairs(parsed_block) do
+            _tl_table.insert(combined, stmt)
          end
          quoted_block = combined
       else
@@ -1038,7 +1038,7 @@ read_macro_quote = function(ps, i)
       local x0 = token.x + delim
       local y0 = token.y
       local ret_prefix = not triple and #("return ") or 0
-      for _, e in ipairs(errs) do
+      for _, e in _tl_ipairs(errs) do
          local ey = e.y or 1
          local ex = e.x or 1
          local ny = y0 + (ey - 1)
@@ -1051,7 +1051,7 @@ read_macro_quote = function(ps, i)
             nx = ex
          end
          local msg = (e.msg and ("macro quote error: " .. e.msg)) or "macro quote error"
-         table.insert(ps.errs, { filename = ps.filename, y = ny, x = nx, msg = msg .. " (quote starts at " .. ps.filename .. ":" .. token.y .. ":" .. token.x .. ")" })
+         _tl_table.insert(ps.errs, { filename = ps.filename, y = ny, x = nx, msg = msg .. " (quote starts at " .. ps.filename .. ":" .. token.y .. ":" .. token.x .. ")" })
       end
    end
 
@@ -1217,6 +1217,11 @@ do
             fail(ps, prev_i, "expected an expression")
             return i
          end
+
+         i, e1 = E(ps, i, e1, precedences[1][t1.tk])
+         if not e1 then
+            return i
+         end
          e1 = { f = ps.filename, y = t1.y, x = t1.x, kind = op_kind, [BLOCK_INDEXES.OP.E1] = e1, tk = t1.tk }
       elseif ps.allow_macro_vars and ps.tokens[i].tk == "$" then
          local dtk = ps.tokens[i]
@@ -1322,11 +1327,11 @@ do
                else
                   i, argument = read_table_literal(ps, i)
                end
-               table.insert(args, argument)
+               _tl_table.insert(args, argument)
             elseif is_macro_quote_token(next_tk) then
                local qi, q = read_macro_quote(ps, i)
                i = qi
-               table.insert(args, q)
+               _tl_table.insert(args, q)
             else
                if next_tk.tk == "=" then
                   fail(ps, i, "syntax error, cannot perform an assignment here (missing 'local' or 'global'?)")
@@ -1345,7 +1350,7 @@ do
          elseif tkop.tk == "(" then
             local prev_tk = ps.tokens[i - 1]
             if tkop.y > prev_tk.y and ps.read_lang ~= "lua" then
-               table.insert(ps.tokens, i, { y = prev_tk.y, x = prev_tk.x + #prev_tk.tk, tk = ";", kind = ";" })
+               _tl_table.insert(ps.tokens, i, { y = prev_tk.y, x = prev_tk.x + #prev_tk.tk, tk = ";", kind = ";" })
                break
             end
 
@@ -1402,7 +1407,7 @@ do
                return i, failstore(ps, tkop, e1)
             end
 
-            table.insert(args, argument)
+            _tl_table.insert(args, argument)
             e1 = { f = ps.filename, y = args.y, x = args.x, kind = op_kind, [BLOCK_INDEXES.OP.E1] = e1, [BLOCK_INDEXES.OP.E2] = args, tk = tkop.tk }
          elseif tkop.tk == "as" or tkop.tk == "is" then
             local op_kind = op_map[2][tkop.tk]
@@ -1527,7 +1532,7 @@ local function read_variable_name(ps, i)
             if not is_attribute[annotation.tk] then
                fail(ps, i, "unknown variable annotation: " .. annotation.tk)
             end
-            table.insert(node, annotation)
+            _tl_table.insert(node, annotation)
          else
             fail(ps, i, "expected a variable annotation")
          end
@@ -1566,14 +1571,14 @@ local function read_argument(ps, i)
       i, argtype = read_type(ps, i)
 
       if node then
-         table.insert(node, argtype)
+         _tl_table.insert(node, argtype)
       end
    end
    if node and has_question then
-      table.insert(node, new_block(ps, q_i, "question"))
+      _tl_table.insert(node, new_block(ps, q_i, "question"))
    end
    if vararg_name then
-      table.insert(node, vararg_name)
+      _tl_table.insert(node, vararg_name)
    end
    return i, node, 0
 end
@@ -1583,7 +1588,7 @@ read_argument_list = function(ps, i)
    i, node = read_bracket_list(ps, i, node, "(", ")", "sep", read_argument)
    local opts = false
    local min_arity = 0
-   for a, fnarg in ipairs(node) do
+   for a, fnarg in _tl_ipairs(node) do
       if fnarg.tk == "..." then
          if a ~= #node then
             fail(ps, i, "'...' can only be last argument")
@@ -1662,7 +1667,7 @@ read_argument_type_list = function(ps, i)
    local t, list = new_tuple(ps, i)
 
    local min_arity = 0
-   for l, ar in ipairs(ars) do
+   for l, ar in _tl_ipairs(ars) do
       list[l] = ar
    end
    return i, t, min_arity
@@ -1703,7 +1708,7 @@ local function read_if_block(ps, i, node, is_else)
       end
    end
    if_block.yend, if_block.xend = (if_block[BLOCK_INDEXES.IF_BLOCK.BODY] or if_block[BLOCK_INDEXES.IF_BLOCK.COND]).yend, (if_block[BLOCK_INDEXES.IF_BLOCK.BODY] or if_block[BLOCK_INDEXES.IF_BLOCK.COND]).xend
-   table.insert(node, if_block)
+   _tl_table.insert(node, if_block)
    return i, node
 end
 
@@ -1843,7 +1848,7 @@ local stop_return_list = {
    ["$EOF$"] = true,
 }
 
-for k, v in pairs(stop_statement_list) do
+for k, v in _tl_pairs(stop_statement_list) do
    stop_return_list[k] = v
 end
 
@@ -1890,7 +1895,7 @@ read_nested_type = function(ps, i, tn)
       return i
    end
 
-   table.insert(nt, new_typedecl(ps, istart, ndef))
+   _tl_table.insert(nt, new_typedecl(ps, istart, ndef))
    local asgn = new_block(ps, istart, "local_type")
    asgn[BLOCK_INDEXES.LOCAL_TYPE.VAR] = v
    asgn[BLOCK_INDEXES.LOCAL_TYPE.VALUE] = nt
@@ -1903,10 +1908,10 @@ read_enum_body = function(ps, i, def)
       local item
       i, item = verify_kind(ps, i, "string", "string")
       if item then
-         for _, cb in ipairs(comment_blocks) do
-            table.insert(def, cb)
+         for _, cb in _tl_ipairs(comment_blocks) do
+            _tl_table.insert(def, cb)
          end
-         table.insert(def, item)
+         _tl_table.insert(def, item)
       end
    end
    return i, true
@@ -2016,7 +2021,7 @@ local function extract_userdata_from_interface_list(ps, i, interface_list)
    for j = #interface_list, 1, -1 do
       local iface = interface_list[j]
       if iface.kind == "nominal_type" and #iface == 1 and iface[BLOCK_INDEXES.NOMINAL_TYPE.NAME].tk == "userdata" then
-         table.remove(interface_list, j)
+         _tl_table.remove(interface_list, j)
          if is_userdata then
             fail(ps, i, "duplicated 'userdata' declaration")
          end
@@ -2060,7 +2065,7 @@ read_record_body = function(ps, i, def)
       end
 
       if def[BLOCK_INDEXES.RECORD.INTERFACES] and extract_userdata_from_interface_list(ps, i, def[BLOCK_INDEXES.RECORD.INTERFACES]) then
-         table.insert(def, new_block(ps, i, "userdata"))
+         _tl_table.insert(def, new_block(ps, i, "userdata"))
       end
    end
 
@@ -2077,10 +2082,10 @@ read_record_body = function(ps, i, def)
       local comment_blocks = collect_comment_blocks(ps, i)
       local tn = ps.tokens[i].tk
       if ps.tokens[i].tk == "userdata" and ps.tokens[i + 1].tk ~= ":" then
-         for _, cb in ipairs(comment_blocks) do
-            table.insert(def, cb)
+         for _, cb in _tl_ipairs(comment_blocks) do
+            _tl_table.insert(def, cb)
          end
-         table.insert(def, new_block(ps, i, "userdata"))
+         _tl_table.insert(def, new_block(ps, i, "userdata"))
          i = i + 1
       elseif ps.tokens[i].tk == "{" then
          return fail(ps, i, "syntax error: this syntax is no longer valid; declare array interface at the top with 'is {...}'")
@@ -2093,10 +2098,10 @@ read_record_body = function(ps, i, def)
             return fail(ps, i, "expected a type definition")
          end
 
-         for _, cb in ipairs(comment_blocks) do
-            table.insert(fields, cb)
+         for _, cb in _tl_ipairs(comment_blocks) do
+            _tl_table.insert(fields, cb)
          end
-         table.insert(fields, lt)
+         _tl_table.insert(fields, lt)
       elseif read_type_body_fns[tn] and ps.tokens[i + 1].tk ~= ":" then
          if def.kind == "interface" and tn == "record" then
             i = failskip(ps, i, "interfaces cannot contain record definitions", skip_type_body)
@@ -2104,10 +2109,10 @@ read_record_body = function(ps, i, def)
             local lt
             i, lt = read_nested_type(ps, i, tn)
             if lt then
-               for _, cb in ipairs(comment_blocks) do
-                  table.insert(fields, cb)
+               for _, cb in _tl_ipairs(comment_blocks) do
+                  _tl_table.insert(fields, cb)
                end
-               table.insert(fields, lt)
+               _tl_table.insert(fields, lt)
             end
          end
       else
@@ -2158,8 +2163,8 @@ read_record_body = function(ps, i, def)
                end
             end
 
-            for _, cb in ipairs(comment_blocks) do
-               table.insert(current_fields, cb)
+            for _, cb in _tl_ipairs(comment_blocks) do
+               _tl_table.insert(current_fields, cb)
             end
 
             if ps.tokens[i].tk == "=" and ps.tokens[i + 1].tk == "macroexp" then
@@ -2175,7 +2180,7 @@ read_record_body = function(ps, i, def)
             local field = new_block(ps, i, "record_field")
             field[BLOCK_INDEXES.RECORD_FIELD.NAME] = v
             field[BLOCK_INDEXES.RECORD_FIELD.TYPE] = t
-            table.insert(current_fields, field)
+            _tl_table.insert(current_fields, field)
          elseif ps.tokens[i].tk == "=" then
             local next_word = ps.tokens[i + 1].tk
             if next_word == "record" or next_word == "enum" then
@@ -2231,7 +2236,7 @@ local function read_assignment_expression_list(ps, i, asgn)
          end
          return i
       end
-      table.insert(asgn[BLOCK_INDEXES.ASSIGNMENT.EXPS], val)
+      _tl_table.insert(asgn[BLOCK_INDEXES.ASSIGNMENT.EXPS], val)
    until ps.tokens[i].tk ~= ","
    end_at(asgn[BLOCK_INDEXES.ASSIGNMENT.EXPS], ps.tokens[i - 1])
    return i, asgn
@@ -2424,7 +2429,7 @@ local function read_type_constructor(ps, i, node_name, tn)
       return i
    end
 
-   table.insert(nt, new_typedecl(ps, istart, def))
+   _tl_table.insert(nt, new_typedecl(ps, istart, def))
 
    return i, asgn
 end
@@ -2461,7 +2466,7 @@ local function read_local_macro(ps, i)
    if args then
       local sig = { kinds = {}, vararg = "" }
       local idx = 1
-      for _, ab in ipairs(args) do
+      for _, ab in _tl_ipairs(args) do
          local annot = ab and ab[BLOCK_INDEXES.ARGUMENT.TYPE]
          local ok = false
          local mode
@@ -2471,7 +2476,7 @@ local function read_local_macro(ps, i)
             elseif tname == "Expression" then ok = true; mode = "expr" end
          end
          if not ok then
-            table.insert(ps.errs, { filename = ps.filename, y = (annot and annot.y) or ab.y, x = (annot and annot.x) or ab.x, msg = "macro argument type must be 'Statement' or 'Expression'" })
+            _tl_table.insert(ps.errs, { filename = ps.filename, y = (annot and annot.y) or ab.y, x = (annot and annot.x) or ab.x, msg = "macro argument type must be 'Statement' or 'Expression'" })
          else
             if ab.tk == "..." then
                sig.vararg = mode or "expr"
@@ -2556,7 +2561,7 @@ read_record_function = function(ps, i)
    i, names[1] = read_name_piece(ps, i)
 
    while ps.tokens[i] and ps.tokens[i].tk == "." do
-      table.insert(dot_pos, i)
+      _tl_table.insert(dot_pos, i)
       i = i + 1
       i, names[#names + 1] = read_name_piece(ps, i)
    end
@@ -2648,7 +2653,7 @@ read_statements = function(ps, i, toplevel)
    while true do
       while ps.tokens[i].kind == ";" do
          i = i + 1
-         table.insert(node, new_block(ps, i - 1, ";"))
+         _tl_table.insert(node, new_block(ps, i - 1, ";"))
       end
 
       if ps.tokens[i].kind == "$EOF$" then
@@ -2656,8 +2661,8 @@ read_statements = function(ps, i, toplevel)
       end
       local tk = ps.tokens[i].tk
       local comment_blocks = collect_comment_blocks(ps, i)
-      for _, cb in ipairs(comment_blocks) do
-         table.insert(node, cb)
+      for _, cb in _tl_ipairs(comment_blocks) do
+         _tl_table.insert(node, cb)
       end
 
       if (not toplevel) and stop_statement_list[tk] then
@@ -2677,7 +2682,7 @@ read_statements = function(ps, i, toplevel)
       i, item = fn(ps, i)
 
       if item then
-         table.insert(node, item)
+         _tl_table.insert(node, item)
       elseif i > 1 then
 
          local lasty = ps.tokens[i - 1].y
@@ -2715,7 +2720,7 @@ function reader.read_program(tokens, errs, filename, read_lang, allow_macro_vars
    end
    local _, node = read_statements(ps, i, true)
    if hashbang then
-      table.insert(node, 1, new_block(ps, 1, "hashbang"))
+      _tl_table.insert(node, 1, new_block(ps, 1, "hashbang"))
    end
 
    local seen = setmetatable({}, { __mode = "k" })
@@ -2735,7 +2740,7 @@ function reader.read_program(tokens, errs, filename, read_lang, allow_macro_vars
                local has_vararg = sig.vararg ~= ""
                if provided < required or ((not has_vararg) and provided > required) then
                   local msg = "macro '" .. name .. "' expects " .. tostring(required) .. (required == 1 and " argument" or " arguments") .. ", got " .. tostring(provided)
-                  table.insert(ps.errs, { filename = ps.filename, y = m.y, x = m.x, msg = msg })
+                  _tl_table.insert(ps.errs, { filename = ps.filename, y = m.y, x = m.x, msg = msg })
                end
             end
          end

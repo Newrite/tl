@@ -1,4 +1,4 @@
-local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local pairs = _tl_compat and _tl_compat.pairs or pairs; local string = _tl_compat and _tl_compat.string or string; local table = _tl_compat and _tl_compat.table or table
+local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local _tl_pairs = _tl_compat and _tl_compat.pairs or pairs; local _tl_string = _tl_compat and _tl_compat.string or string; local _tl_table = _tl_compat and _tl_compat.table or table
 local VERSION = "0.25.0-alpha+dev"
 
 local tldebug = require("teal.debug")
@@ -115,7 +115,7 @@ local function empty_environment()
 end
 
 local function declare_globals(env)
-   for name, var in pairs(environment.stdlib_globals) do
+   for name, var in _tl_pairs(environment.stdlib_globals) do
       env.globals[name] = var
       local t = var.t
       if t.typename == "typedecl" then
@@ -268,7 +268,7 @@ do
 
       declare_globals(env)
 
-      for name, _ in pairs(stdlib_compat) do
+      for name, _ in _tl_pairs(stdlib_compat) do
          env.globals[name].needs_compat = true
       end
 
@@ -280,16 +280,17 @@ function environment.load_module(env, name)
    local module_type = env:require_module(name)
 
    if not module_type then
-      return false, string.format("could not load module '%s'", name)
+      return false, _tl_string.format("could not load module '%s'", name)
    end
 
    return true
 end
 
 function environment.register(env, filename, result)
+   if not env.loaded[filename] then
+      _tl_table.insert(env.loaded_order, filename)
+   end
    env.loaded[filename] = result
-
-   table.insert(env.loaded_order, filename)
 end
 
 function environment.register_failed(env, filename, syntax_errors)
@@ -301,8 +302,7 @@ function environment.register_failed(env, filename, syntax_errors)
       dependencies = {},
       env = env,
    }
-   env.loaded[filename] = result
-   table.insert(env.loaded_order, filename)
+   environment.register(env, filename, result)
    return result
 end
 

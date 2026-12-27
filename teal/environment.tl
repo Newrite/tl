@@ -287,9 +287,10 @@ function environment.load_module(env: Env, name: string): boolean, string
 end
 
 function environment.register(env: Env, filename: string, result: Result)
+   if not env.loaded[filename] then
+      table.insert(env.loaded_order, filename)
+   end
    env.loaded[filename] = result
-
-   table.insert(env.loaded_order, filename)
 end
 
 function environment.register_failed(env: Env, filename: string, syntax_errors: {Error}): Result
@@ -301,8 +302,7 @@ function environment.register_failed(env: Env, filename: string, syntax_errors: 
       dependencies = {},
       env = env,
    }
-   env.loaded[filename] = result
-   table.insert(env.loaded_order, filename)
+   environment.register(env, filename, result)
    return result
 end
 

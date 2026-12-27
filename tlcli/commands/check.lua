@@ -1,4 +1,4 @@
-local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local ipairs = _tl_compat and _tl_compat.ipairs or ipairs; local os = _tl_compat and _tl_compat.os or os
+local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local _tl_ipairs = _tl_compat and _tl_compat.ipairs or ipairs; local _tl_os = _tl_compat and _tl_compat.os or os
 
 
 
@@ -13,7 +13,7 @@ local report = require("tlcli.report")
 return function(tlconfig, args)
    perf.turbo(true)
    local compiler = driver.setup_compiler(tlconfig)
-   for i, input_file in ipairs(args["file"]) do
+   for i, input_file in _tl_ipairs(args["file"]) do
       local _, _, err = driver.process_module(compiler, input_file)
       if err then
          common.die(err)
@@ -41,5 +41,5 @@ return function(tlconfig, args)
       print("       to generate " .. output_file)
    end
 
-   os.exit(ok and 0 or 1)
+   _tl_os.exit(ok and 0 or 1)
 end

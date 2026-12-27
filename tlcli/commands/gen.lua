@@ -1,4 +1,4 @@
-local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local assert = _tl_compat and _tl_compat.assert or assert; local io = _tl_compat and _tl_compat.io or io; local ipairs = _tl_compat and _tl_compat.ipairs or ipairs; local os = _tl_compat and _tl_compat.os or os; local string = _tl_compat and _tl_compat.string or string; local table = _tl_compat and _tl_compat.table or table
+local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local _tl_assert = _tl_compat and _tl_compat.assert or assert; local _tl_io = _tl_compat and _tl_compat.io or io; local _tl_ipairs = _tl_compat and _tl_compat.ipairs or ipairs; local _tl_os = _tl_compat and _tl_compat.os or os; local _tl_table = _tl_compat and _tl_compat.table or table
 
 
 
@@ -35,7 +35,7 @@ local function make_dir_for(pathname)
 end
 
 local function write_out(tlconfig, module, output_file, gen_opts, tree)
-   assert(module)
+   _tl_assert(module)
    local is_stdout = output_file == "-"
    local prettyname = is_stdout and "<stdout>" or output_file
    if tlconfig["pretend"] then
@@ -45,12 +45,12 @@ local function write_out(tlconfig, module, output_file, gen_opts, tree)
 
    local ofd, err
    if is_stdout then
-      ofd = io.output()
+      ofd = _tl_io.output()
    else
       if tree then
          make_dir_for(output_file)
       end
-      ofd, err = io.open(output_file, "wb")
+      ofd, err = _tl_io.open(output_file, "wb")
       if not ofd then
          common.die("cannot write " .. prettyname .. ": " .. err)
       end
@@ -76,7 +76,7 @@ end
 return function(tlconfig, args)
    if args["output"] and #args["file"] ~= 1 then
       print("Error: --output can only be used to map one input to one output")
-      os.exit(1)
+      _tl_os.exit(1)
    end
 
    perf.turbo(true)
@@ -89,13 +89,13 @@ return function(tlconfig, args)
       preserve_hashbang = args["keep_hashbang"],
    }
 
-   for i, input_file in ipairs(args["file"]) do
+   for i, input_file in _tl_ipairs(args["file"]) do
       local module, check_err, err = driver.process_module(compiler, input_file)
       if err then
          common.die(err)
       end
 
-      table.insert(mods, {
+      _tl_table.insert(mods, {
          input_file = input_file,
          output_file = common.get_output_filename(input_file, args["root"], args["output_dir"], args["custom_ext"]),
          module = module,
@@ -105,16 +105,16 @@ return function(tlconfig, args)
       perf.check_collect(i)
    end
 
-   for _, mod in ipairs(mods) do
+   for _, mod in _tl_ipairs(mods) do
       local err = mod.check_err
       if #err.syntax_errors == 0 and (args["no_check"] or #err.type_errors == 0) then
          local output_filename = args["output"] or mod.output_file
-         assert(mod.module)
+         _tl_assert(mod.module)
          write_out(tlconfig, mod.module, output_filename, gen_opts, not not args["root"])
       end
    end
 
    local ok = report.report_all_errors(tlconfig, compiler, args["no_check"])
 
-   os.exit(ok and 0 or 1)
+   _tl_os.exit(ok and 0 or 1)
 end

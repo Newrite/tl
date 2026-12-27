@@ -1,4 +1,4 @@
-local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local io = _tl_compat and _tl_compat.io or io; local ipairs = _tl_compat and _tl_compat.ipairs or ipairs; local check = require("teal.check.check")
+local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local _tl_io = _tl_compat and _tl_compat.io or io; local _tl_ipairs = _tl_compat and _tl_compat.ipairs or ipairs; local check = require("teal.check.check")
 local environment = require("teal.environment")
 local errors = require("teal.errors")
 local lexer = require("teal.lexer")
@@ -141,7 +141,7 @@ v2.check_file = function(filename, env, fd)
    env = env or environment.new()
    local err
    if not fd then
-      fd, err = io.open(filename, "rb")
+      fd, err = _tl_io.open(filename, "rb")
       if not fd then
          return nil, err
       end
@@ -158,22 +158,24 @@ end
 
 v2.check_string = function(teal_code, env, filename, parse_lang)
    env = env or environment.new()
-   if not filename then
-      filename = parse_lang == "lua" and "<input>.lua" or "<input>.tl"
+
+   local result
+   if filename then
+      result = input.check(env, filename, teal_code)
+   else
+      local display_name = parse_lang == "lua" and "<input>.lua" or "<input>.tl"
+      result = input.check_source(env, display_name, teal_code)
    end
-   local result = input.check(env, filename, teal_code)
    lua_compat.apply(result)
    return result
 end
 
 v2.gen = function(teal_code, env, opts, parse_lang)
    env = env or environment.new()
-   local filename = parse_lang == "lua" and "<input>.lua" or "<input>.tl"
-   local result = input.check(env, filename, teal_code)
+   local result = v2.check_string(teal_code, env, nil, parse_lang)
    if (not result.ast) or #result.syntax_errors > 0 then
       return nil, result
    end
-   lua_compat.apply(result)
    local code = lua_generator.generate(result.ast, env.opts.gen_target, opts)
    return code, result
 end
@@ -191,7 +193,7 @@ v2.load = loader.load
 v2.loader = package_loader.install_loader
 
 local function predefine_modules(env, predefined_modules)
-   for _, name in ipairs(predefined_modules) do
+   for _, name in _tl_ipairs(predefined_modules) do
       local ok = environment.load_module(env, name)
       if not ok then
          return nil, "Error: could not predefine module '" .. name .. "'"
@@ -229,7 +231,7 @@ v2.process = v2.check_file
 v2.search_module = function(module_name, search_all)
    local found, _, tried = require_file.search_module(module_name, search_all and require_file.all_extensions)
    if found then
-      return found, (io.open(found)), nil
+      return found, (_tl_io.open(found)), nil
    end
    return nil, nil, tried
 end

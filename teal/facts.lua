@@ -1,4 +1,4 @@
-local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local assert = _tl_compat and _tl_compat.assert or assert; local ipairs = _tl_compat and _tl_compat.ipairs or ipairs; local pairs = _tl_compat and _tl_compat.pairs or pairs; local string = _tl_compat and _tl_compat.string or string; local table = _tl_compat and _tl_compat.table or table; local tldebug = require("teal.debug")
+local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local _tl_assert = _tl_compat and _tl_compat.assert or assert; local _tl_ipairs = _tl_compat and _tl_compat.ipairs or ipairs; local _tl_pairs = _tl_compat and _tl_compat.pairs or pairs; local _tl_table = _tl_compat and _tl_compat.table or table; local tldebug = require("teal.debug")
 local TL_DEBUG_FACTS = tldebug.TL_DEBUG_FACTS
 
 
@@ -124,7 +124,7 @@ local IsFact_mt = {
 setmetatable(IsFact, {
    __call = function(_, fact)
       fact.fact = "is"
-      assert(fact.w)
+      _tl_assert(fact.w)
       return setmetatable(fact, IsFact_mt)
    end,
 })
@@ -138,7 +138,7 @@ local EqFact_mt = {
 setmetatable(EqFact, {
    __call = function(_, fact)
       fact.fact = "=="
-      assert(fact.w)
+      _tl_assert(fact.w)
       return setmetatable(fact, EqFact_mt)
    end,
 })
@@ -230,9 +230,9 @@ local function intersect_types(ck, w, t1, t2)
    end
    if t1.typename == "union" then
       local out = {}
-      for _, t in ipairs(t1.types) do
+      for _, t in _tl_ipairs(t1.types) do
          if ck:is_a(t, t2) then
-            table.insert(out, t)
+            _tl_table.insert(out, t)
          end
       end
       if #out > 0 then
@@ -270,16 +270,16 @@ local function subtract_types(ck, w, t1, t2)
    t2 = resolve_if_union(ck, t2)
    local t2types = t2.typename == "union" and t2.types or { t2 }
 
-   for _, at in ipairs(t1.types) do
+   for _, at in _tl_ipairs(t1.types) do
       local not_present = true
-      for _, bt in ipairs(t2types) do
+      for _, bt in _tl_ipairs(t2types) do
          if ck:same_type(at, bt) then
             not_present = false
             break
          end
       end
       if not_present then
-         table.insert(typs, at)
+         _tl_table.insert(typs, at)
       end
    end
 
@@ -305,7 +305,7 @@ end
 
 not_facts = function(ck, fs)
    local ret = {}
-   for var, f in pairs(fs) do
+   for var, f in _tl_pairs(fs) do
       local typ = ck:find_var_type(f.var, "check_only")
 
       if not typ then
@@ -314,15 +314,15 @@ not_facts = function(ck, fs)
 
          ret[var] = EqFact({ var = var, typ = typ, w = f.w, no_infer = true })
       elseif typ.typename == "typevar" then
-         assert(f.fact == "is")
+         _tl_assert(f.fact == "is")
 
          ret[var] = EqFact({ var = var, typ = typ, w = f.w, no_infer = true })
       elseif not ck:is_a(f.typ, typ) then
-         assert(f.fact == "is")
+         _tl_assert(f.fact == "is")
          ck:add_warning("branch", f.w, f.var .. " (of type %s) can never be a %s", show_type(typ), show_type(f.typ))
          ret[var] = EqFact({ var = var, typ = a_type(f.w, "invalid", {}), w = f.w, no_infer = f.no_infer })
       else
-         assert(f.fact == "is")
+         _tl_assert(f.fact == "is")
          ret[var] = IsFact({ var = var, typ = subtract_types(ck, f.w, typ, f.typ), w = f.w, no_infer = f.no_infer })
       end
    end
@@ -352,7 +352,7 @@ end
 or_facts = function(_ck, fs1, fs2)
    local ret = {}
 
-   for var, f in pairs(fs2) do
+   for var, f in _tl_pairs(fs2) do
       if fs1[var] then
          local united = unite_types(f.w, f.typ, fs1[var].typ)
          if fs1[var].fact == "is" and f.fact == "is" then
@@ -370,7 +370,7 @@ and_facts = function(ck, fs1, fs2)
    local ret = {}
    local has = {}
 
-   for var, f in pairs(fs1) do
+   for var, f in _tl_pairs(fs1) do
       local rt
       local ctor = EqFact
       if fs2[var] then
@@ -386,7 +386,7 @@ and_facts = function(ck, fs1, fs2)
       has[ff.fact] = true
    end
 
-   for var, f in pairs(fs2) do
+   for var, f in _tl_pairs(fs2) do
       if not fs1[var] then
          ret[var] = EqFact({ var = var, typ = f.typ, w = f.w, no_infer = f.no_infer })
          has["=="] = true
@@ -394,7 +394,7 @@ and_facts = function(ck, fs1, fs2)
    end
 
    if has["is"] and has["=="] then
-      for _, f in pairs(ret) do
+      for _, f in _tl_pairs(ret) do
          f.fact = "=="
       end
    end
@@ -447,7 +447,7 @@ if TL_DEBUG_FACTS then
       tldebug.write("eval fact: ", tostring(known), "\n")
       local fcts = real_eval_fact(self, known)
       if fcts then
-         for _, k in ipairs(sorted_keys(fcts)) do
+         for _, k in _tl_ipairs(sorted_keys(fcts)) do
             local f = fcts[k]
             tldebug.write(("   "):rep(eval_indent), "=> ", tostring(f), "\n")
          end

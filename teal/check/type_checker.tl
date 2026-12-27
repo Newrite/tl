@@ -64,7 +64,7 @@ local record type_checker
       begin_implied_scope: function(self)
       end_implied_scope: function(self)
       find_type: function(self, names: {string}): TypeDeclType, TypeArgType
-      find_var_type: function(self, name: string, use?: VarUse): Type, Attribute, Type
+      find_var_type: function(self, name: string, use?: VarUse): Type, Attribute, Type, boolean
       infer_at: function<T is Type>(self, w: Where, t: T): T
       infer_emptytable: function(self, emptytable: EmptyTableType, fresh_t: Type)
       infer_emptytable_from_unresolved_value: function(self, w: Where, u: UnresolvedEmptyTableValueType, values: Type)

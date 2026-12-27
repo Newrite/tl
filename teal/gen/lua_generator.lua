@@ -1,4 +1,4 @@
-local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local ipairs = _tl_compat and _tl_compat.ipairs or ipairs; local string = _tl_compat and _tl_compat.string or string; local table = _tl_compat and _tl_compat.table or table; local _tl_table_unpack = unpack or table.unpack; local type = type; local utf8 = _tl_compat and _tl_compat.utf8 or utf8
+local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local _tl_ipairs = _tl_compat and _tl_compat.ipairs or ipairs; local _tl_string = _tl_compat and _tl_compat.string or string; local _tl_table = _tl_compat and _tl_compat.table or table; local _tl_table_unpack = unpack or table.unpack; local _tl_type = type; local _tl_utf8 = _tl_compat and _tl_compat.utf8 or utf8
 
 
 
@@ -128,8 +128,8 @@ function lua_generator.generate(ast, gen_target, opts)
    end
 
    local function add_string(out, s)
-      table.insert(out, s)
-      if string.find(s, "\n", 1, true) then
+      _tl_table.insert(out, s)
+      if _tl_string.find(s, "\n", 1, true) then
          for _nl in s:gmatch("\n") do
             out.h = out.h + 1
          end
@@ -148,29 +148,37 @@ function lua_generator.generate(ast, gen_target, opts)
       if child.y > out.y + out.h and opts.preserve_newlines then
          local delta = child.y - (out.y + out.h)
          out.h = out.h + delta
-         table.insert(out, ("\n"):rep(delta))
+         _tl_table.insert(out, ("\n"):rep(delta))
       else
          if space then
             if space ~= "" then
-               table.insert(out, space)
+               _tl_table.insert(out, space)
             end
             current_indent = nil
          end
       end
       if current_indent and opts.preserve_indent then
-         table.insert(out, ("   "):rep(current_indent))
+         _tl_table.insert(out, ("   "):rep(current_indent))
       end
-      table.insert(out, child)
+      _tl_table.insert(out, child)
       out.h = out.h + child.h
    end
 
    local function concat_output(out)
-      for i, s in ipairs(out) do
+      for i, s in _tl_ipairs(out) do
          if type(s) == "table" then
             out[i] = concat_output(s)
          end
       end
-      return table.concat(out)
+      return _tl_table.concat(out)
+   end
+
+   local function first_fragment(out)
+      local fragment = out[1]
+      while type(fragment) == "table" do
+         fragment = (fragment)[1]
+      end
+      return fragment
    end
 
    local function print_record_def(typ)
@@ -184,21 +192,21 @@ function lua_generator.generate(ast, gen_target, opts)
             end
             if def.typename == "record" then
                if i > 0 then
-                  table.insert(out, ",")
+                  _tl_table.insert(out, ",")
                end
                i = i + 1
-               table.insert(out, " ")
-               table.insert(out, fname)
-               table.insert(out, " = ")
-               table.insert(out, print_record_def(def))
+               _tl_table.insert(out, " ")
+               _tl_table.insert(out, fname)
+               _tl_table.insert(out, " = ")
+               _tl_table.insert(out, print_record_def(def))
             end
          end
       end
       if i > 0 then
-         table.insert(out, " ")
+         _tl_table.insert(out, " ")
       end
-      table.insert(out, "}")
-      return table.concat(out)
+      _tl_table.insert(out, "}")
+      return _tl_table.concat(out)
    end
 
    local visit_node = {}
@@ -211,7 +219,7 @@ function lua_generator.generate(ast, gen_target, opts)
 
    local function emit_exactly(_, node, _children)
       local out = { y = node.y, h = 0 }
-      add_string(out, node.tk)
+      add_string(out, node.compat_alias or node.tk)
       return out
    end
 
@@ -234,9 +242,9 @@ function lua_generator.generate(ast, gen_target, opts)
          return
       end
       local first = out[1]
-      if type(first) == "string" then
+      if _tl_type(first) == "string" then
          if first:match("^ +$") then
-            table.remove(out, 1)
+            _tl_table.remove(out, 1)
             drop_initial_indentation(out)
          end
       else
@@ -277,34 +285,34 @@ function lua_generator.generate(ast, gen_target, opts)
          local out = { y = node.y, h = 0 }
 
          if kind == "local" then
-            table.insert(out, "local ")
+            _tl_table.insert(out, "local ")
          end
 
-         table.insert(out, "function")
+         _tl_table.insert(out, "function")
 
          if kind == "record" then
             add_child(out, children[1], " ")
-            table.insert(out, node.is_method and ":" or ".")
+            _tl_table.insert(out, node.is_method and ":" or ".")
             add_child(out, children[2])
          elseif kind ~= "anonymous" then
             add_child(out, children[1], " ")
          end
-         table.insert(out, "(")
+         _tl_table.insert(out, "(")
 
 
          local args = children[arguments_index]
          if kind == "record" and node.is_method then
-            table.remove(args, 1)
+            _tl_table.remove(args, 1)
             if args[1] == "," then
-               table.remove(args, 1)
+               _tl_table.remove(args, 1)
                if args[1] == " " then
-                  table.remove(args, 1)
+                  _tl_table.remove(args, 1)
                end
             end
          end
          add_child(out, args)
 
-         table.insert(out, ")")
+         _tl_table.insert(out, ")")
 
          add_block(out, children[body_index], node)
          add_child(out, { y = node.yend, h = 0, [1] = "end" }, " ", indent)
@@ -318,15 +326,15 @@ function lua_generator.generate(ast, gen_target, opts)
             local out
             if opts.preserve_hashbang and node.hashbang then
                out = { y = 1, h = 0 }
-               table.insert(out, node.hashbang)
+               _tl_table.insert(out, node.hashbang)
             else
                out = { y = node.y, h = 0 }
             end
             local space
-            for i, child in ipairs(children) do
+            for i, child in _tl_ipairs(children) do
                add_child(out, child, space, indent)
                if node[i].semicolon then
-                  table.insert(out, ";")
+                  _tl_table.insert(out, ";")
                   space = " "
                else
                   space = "; "
@@ -338,8 +346,8 @@ function lua_generator.generate(ast, gen_target, opts)
       ["local_declaration"] = {
          after = function(_, node, children)
             local out = { y = node.y, h = 0 }
-            table.insert(out, "local ")
-            for i, var in ipairs(node.vars) do
+            _tl_table.insert(out, "local ")
+            for i, var in _tl_ipairs(node.vars) do
                if i > 1 then
                   add_string(out, ", ")
                end
@@ -349,7 +357,7 @@ function lua_generator.generate(ast, gen_target, opts)
                end
             end
             if children[3] then
-               table.insert(out, " =")
+               _tl_table.insert(out, " =")
                add_child(out, children[3], " ")
             end
             return out
@@ -359,9 +367,9 @@ function lua_generator.generate(ast, gen_target, opts)
          after = function(_, node, children)
             local out = { y = node.y, h = 0 }
             if not node.var.elide_type then
-               table.insert(out, "local")
+               _tl_table.insert(out, "local")
                add_child(out, children[1], " ")
-               table.insert(out, " =")
+               _tl_table.insert(out, " =")
                add_child(out, children[2], " ")
             end
             return out
@@ -372,7 +380,7 @@ function lua_generator.generate(ast, gen_target, opts)
             local out = { y = node.y, h = 0 }
             if children[2] then
                add_child(out, children[1])
-               table.insert(out, " =")
+               _tl_table.insert(out, " =")
                add_child(out, children[2], " ")
             end
             return out
@@ -383,7 +391,7 @@ function lua_generator.generate(ast, gen_target, opts)
             local out = { y = node.y, h = 0 }
             if children[3] then
                add_child(out, children[1])
-               table.insert(out, " =")
+               _tl_table.insert(out, " =")
                add_child(out, children[3], " ")
             end
             return out
@@ -393,7 +401,7 @@ function lua_generator.generate(ast, gen_target, opts)
          after = function(_, node, children)
             local out = { y = node.y, h = 0 }
             add_child(out, children[1])
-            table.insert(out, " =")
+            _tl_table.insert(out, " =")
             add_child(out, children[3], " ")
             return out
          end,
@@ -401,7 +409,7 @@ function lua_generator.generate(ast, gen_target, opts)
       ["if"] = {
          after = function(_, node, children)
             local out = { y = node.y, h = 0 }
-            for i, child in ipairs(children) do
+            for i, child in _tl_ipairs(children) do
                add_child(out, child, i > 1 and " ", child.y ~= node.y and indent)
             end
             add_child(out, { y = node.yend, h = 0, [1] = "end" }, " ", indent)
@@ -413,15 +421,15 @@ function lua_generator.generate(ast, gen_target, opts)
          after = function(_, node, children)
             local out = { y = node.y, h = 0 }
             if node.if_block_n == 1 then
-               table.insert(out, "if")
+               _tl_table.insert(out, "if")
             elseif not node.exp then
-               table.insert(out, "else")
+               _tl_table.insert(out, "else")
             else
-               table.insert(out, "elseif")
+               _tl_table.insert(out, "elseif")
             end
             if node.exp then
                add_child(out, children[1], " ")
-               table.insert(out, " then")
+               _tl_table.insert(out, " then")
             end
 
             add_block(out, children[2], node)
@@ -432,9 +440,9 @@ function lua_generator.generate(ast, gen_target, opts)
          before = increment_indent,
          after = function(_, node, children)
             local out = { y = node.y, h = 0 }
-            table.insert(out, "while")
+            _tl_table.insert(out, "while")
             add_child(out, children[1], " ")
-            table.insert(out, " do")
+            _tl_table.insert(out, " do")
             add_block(out, children[2], node)
             add_child(out, { y = node.yend, h = 0, [1] = "end" }, " ", indent)
             return out
@@ -444,7 +452,7 @@ function lua_generator.generate(ast, gen_target, opts)
          before = increment_indent,
          after = function(_, node, children)
             local out = { y = node.y, h = 0 }
-            table.insert(out, "repeat")
+            _tl_table.insert(out, "repeat")
             add_block(out, children[1], node)
             add_child(out, { y = node.yend, h = 0, [1] = "until " }, " ", indent)
             add_child(out, children[2])
@@ -455,7 +463,7 @@ function lua_generator.generate(ast, gen_target, opts)
          before = increment_indent,
          after = function(_, node, children)
             local out = { y = node.y, h = 0 }
-            table.insert(out, "do")
+            _tl_table.insert(out, "do")
             add_block(out, children[1], node)
             add_child(out, { y = node.yend, h = 0, [1] = "end" }, " ", indent)
             return out
@@ -465,11 +473,11 @@ function lua_generator.generate(ast, gen_target, opts)
          before = increment_indent,
          after = function(_, node, children)
             local out = { y = node.y, h = 0 }
-            table.insert(out, "for")
+            _tl_table.insert(out, "for")
             add_child(out, children[1], " ")
-            table.insert(out, " in")
+            _tl_table.insert(out, " in")
             add_child(out, children[2], " ")
-            table.insert(out, " do")
+            _tl_table.insert(out, " do")
             add_block(out, children[3], node)
             add_child(out, { y = node.yend, h = 0, [1] = "end" }, " ", indent)
             return out
@@ -479,17 +487,17 @@ function lua_generator.generate(ast, gen_target, opts)
          before = increment_indent,
          after = function(_, node, children)
             local out = { y = node.y, h = 0 }
-            table.insert(out, "for")
+            _tl_table.insert(out, "for")
             add_child(out, children[1], " ")
-            table.insert(out, " =")
+            _tl_table.insert(out, " =")
             add_child(out, children[2], " ")
-            table.insert(out, ",")
+            _tl_table.insert(out, ",")
             add_child(out, children[3], " ")
             if children[4] then
-               table.insert(out, ",")
+               _tl_table.insert(out, ",")
                add_child(out, children[4], " ")
             end
-            table.insert(out, " do")
+            _tl_table.insert(out, " do")
             add_block(out, children[5], node)
             add_child(out, { y = node.yend, h = 0, [1] = "end" }, " ", indent)
             return out
@@ -498,7 +506,7 @@ function lua_generator.generate(ast, gen_target, opts)
       ["return"] = {
          after = function(_, node, children)
             local out = { y = node.y, h = 0 }
-            table.insert(out, "return")
+            _tl_table.insert(out, "return")
             if #children[1] > 0 then
                add_child(out, children[1], " ")
             end
@@ -508,7 +516,7 @@ function lua_generator.generate(ast, gen_target, opts)
       ["break"] = {
          after = function(_, node, _children)
             local out = { y = node.y, h = 0 }
-            table.insert(out, "break")
+            _tl_table.insert(out, "break")
             return out
          end,
       },
@@ -516,9 +524,9 @@ function lua_generator.generate(ast, gen_target, opts)
          after = function(_, node, children)
             local out = { y = node.y, h = 0 }
             local space
-            for i, child in ipairs(children) do
+            for i, child in _tl_ipairs(children) do
                if i > 1 then
-                  table.insert(out, ",")
+                  _tl_table.insert(out, ",")
                   space = " "
                end
                add_child(out, child, space, child.y ~= node.y and indent)
@@ -535,15 +543,15 @@ function lua_generator.generate(ast, gen_target, opts)
          after = function(_, node, children)
             local out = { y = node.y, h = 0 }
             if #children == 0 then
-               table.insert(out, "{}")
+               _tl_table.insert(out, "{}")
                return out
             end
-            table.insert(out, "{")
+            _tl_table.insert(out, "{")
             local n = #children
-            for i, child in ipairs(children) do
+            for i, child in _tl_ipairs(children) do
                add_child(out, child, " ", child.y ~= node.y and indent)
                if i < n or node.yend ~= node.y then
-                  table.insert(out, ",")
+                  _tl_table.insert(out, ",")
                end
             end
             if increment_indent and node[1] and node[1].y ~= node.y then
@@ -560,15 +568,15 @@ function lua_generator.generate(ast, gen_target, opts)
                if node.key_parsed == "short" then
                   children[1][1] = children[1][1]:sub(2, -2)
                   add_child(out, children[1])
-                  table.insert(out, " = ")
+                  _tl_table.insert(out, " = ")
                else
-                  table.insert(out, "[")
+                  _tl_table.insert(out, "[")
                   if node.key_parsed == "long" and node.key.is_longstring then
-                     table.insert(children[1], 1, " ")
-                     table.insert(children[1], " ")
+                     _tl_table.insert(children[1], 1, " ")
+                     _tl_table.insert(children[1], " ")
                   end
                   add_child(out, children[1])
-                  table.insert(out, "] = ")
+                  _tl_table.insert(out, "] = ")
                end
             end
             add_child(out, children[2])
@@ -600,9 +608,9 @@ function lua_generator.generate(ast, gen_target, opts)
       ["paren"] = {
          after = function(_, node, children)
             local out = { y = node.y, h = 0 }
-            table.insert(out, "(")
+            _tl_table.insert(out, "(")
             add_child(out, children[1], "", indent)
-            table.insert(out, ")")
+            _tl_table.insert(out, ")")
             return out
          end,
       },
@@ -611,18 +619,18 @@ function lua_generator.generate(ast, gen_target, opts)
             local out = { y = node.y, h = 0 }
             if node.op.op == "@funcall" then
                add_child(out, children[1], "", indent)
-               table.insert(out, "(")
+               _tl_table.insert(out, "(")
                add_child(out, children[3], "", indent)
-               table.insert(out, ")")
+               _tl_table.insert(out, ")")
             elseif node.op.op == "@index" then
                add_child(out, children[1], "", indent)
-               table.insert(out, "[")
+               _tl_table.insert(out, "[")
                if starts_with_longstring(node.e2) then
-                  table.insert(children[3], 1, " ")
-                  table.insert(children[3], " ")
+                  _tl_table.insert(children[3], 1, " ")
+                  _tl_table.insert(children[3], " ")
                end
                add_child(out, children[3], "", indent)
-               table.insert(out, "]")
+               _tl_table.insert(out, "]")
             elseif node.op.op == "as" then
                add_child(out, children[1], "", indent)
             elseif node.op.op == "is" then
@@ -630,38 +638,49 @@ function lua_generator.generate(ast, gen_target, opts)
                while ct.typename == "nominal" and ct.resolved do
                   ct = ct.resolved
                end
-               if ct.typename == "integer" then
-                  table.insert(out, "math.type(")
+               local runtime_type = node.runtime_type or ct.typename
+               if runtime_type == "integer" then
+                  _tl_table.insert(out, (node.compat_alias or "math.type") .. "(")
                   add_child(out, children[1], "", indent)
-                  table.insert(out, ") == \"integer\"")
-               elseif ct.typename == "nil" then
+
+                  local predicate = node.compat_alias and node.compat_ref == "integer"
+                  _tl_table.insert(out, predicate and ")" or ") == \"integer\"")
+               elseif runtime_type == "nil" then
                   add_child(out, children[1], "", indent)
-                  table.insert(out, " == nil")
+                  _tl_table.insert(out, " == nil")
                else
-                  table.insert(out, "type(")
+                  _tl_table.insert(out, (node.compat_alias or "type") .. "(")
                   add_child(out, children[1], "", indent)
-                  table.insert(out, ") == \"")
-                  add_child(out, children[3], "", indent)
-                  table.insert(out, "\"")
+                  _tl_table.insert(out, ") == \"")
+                  if node.runtime_type then
+                     _tl_table.insert(out, node.runtime_type)
+                  else
+                     add_child(out, children[3], "", indent)
+                  end
+                  _tl_table.insert(out, "\"")
                end
             elseif spaced_op[node.op.arity][node.op.op] or tight_op[node.op.arity][node.op.op] then
                local space = spaced_op[node.op.arity][node.op.op] and " " or ""
                if children[2] and node.op.prec > tonumber(children[2]) then
-                  table.insert(children[1], 1, "(")
-                  table.insert(children[1], ")")
+                  _tl_table.insert(children[1], 1, "(")
+                  _tl_table.insert(children[1], ")")
                end
                if node.op.arity == 1 then
-                  table.insert(out, node.op.op)
+
+                  if node.op.op == "-" and first_fragment(children[1]) == "-" then
+                     space = " "
+                  end
+                  _tl_table.insert(out, node.op.op)
                   add_child(out, children[1], space, indent)
                elseif node.op.arity == 2 then
                   add_child(out, children[1], "", indent)
                   if space == " " then
-                     table.insert(out, " ")
+                     _tl_table.insert(out, " ")
                   end
-                  table.insert(out, node.op.op)
+                  _tl_table.insert(out, node.op.op)
                   if children[4] and node.op.prec > tonumber(children[4]) then
-                     table.insert(children[3], 1, "(")
-                     table.insert(children[3], ")")
+                     _tl_table.insert(children[3], 1, "(")
+                     _tl_table.insert(children[3], ")")
                   end
                   add_child(out, children[3], space, indent)
                end
@@ -678,11 +697,11 @@ function lua_generator.generate(ast, gen_target, opts)
             if nt.typename == "typedecl" then
                local def = nt.def
                if def.fields then
-                  table.insert(out, print_record_def(def))
+                  _tl_table.insert(out, print_record_def(def))
                elseif def.typename == "nominal" then
-                  table.insert(out, table.concat(def.names, "."))
+                  _tl_table.insert(out, _tl_table.concat(def.names, "."))
                else
-                  table.insert(out, "{}")
+                  _tl_table.insert(out, "{}")
                end
             end
             return out
@@ -691,17 +710,17 @@ function lua_generator.generate(ast, gen_target, opts)
       ["goto"] = {
          after = function(_, node, _children)
             local out = { y = node.y, h = 0 }
-            table.insert(out, "goto ")
-            table.insert(out, node.label)
+            _tl_table.insert(out, "goto ")
+            _tl_table.insert(out, node.label)
             return out
          end,
       },
       ["label"] = {
          after = function(_, node, _children)
             local out = { y = node.y, h = 0 }
-            table.insert(out, "::")
-            table.insert(out, node.label)
-            table.insert(out, "::")
+            _tl_table.insert(out, "::")
+            _tl_table.insert(out, node.label)
+            _tl_table.insert(out, "::")
             return out
          end,
       },
@@ -727,24 +746,24 @@ function lua_generator.generate(ast, gen_target, opts)
                if not slashpos then break end
                local nextc = str:sub(slashpos + 1, slashpos + 1)
                if nextc == "z" then
-                  table.insert(replaced, str:sub(currstrstart, slashpos - 1))
+                  _tl_table.insert(replaced, str:sub(currstrstart, slashpos - 1))
                   local wsend = str:find("%S", slashpos + 2)
                   currstrstart = wsend
                   i = currstrstart
                elseif nextc == "x" then
-                  table.insert(replaced, str:sub(currstrstart, slashpos - 1))
+                  _tl_table.insert(replaced, str:sub(currstrstart, slashpos - 1))
                   local digits = str:sub(slashpos + 2, slashpos + 3)
                   local byte = tonumber(digits, 16)
-                  table.insert(replaced, string.format("\\%03d", byte))
+                  _tl_table.insert(replaced, _tl_string.format("\\%03d", byte))
                   currstrstart = slashpos + 4
                   i = currstrstart
                elseif nextc == "u" then
-                  table.insert(replaced, str:sub(currstrstart, slashpos - 1))
+                  _tl_table.insert(replaced, str:sub(currstrstart, slashpos - 1))
                   local _, e, hex_digits = str:find("{(.-)}", slashpos + 2)
                   local codepoint = tonumber(hex_digits, 16)
-                  local sequence = utf8.char(codepoint)
-                  table.insert(replaced, (sequence:gsub(".", function(c)
-                     return ("\\%03d"):format(string.byte(c))
+                  local sequence = _tl_utf8.char(codepoint)
+                  _tl_table.insert(replaced, (sequence:gsub(".", function(c)
+                     return ("\\%03d"):format(_tl_string.byte(c))
                   end)))
                   currstrstart = e + 1
                   i = currstrstart
@@ -753,11 +772,11 @@ function lua_generator.generate(ast, gen_target, opts)
                end
             end
             if currstrstart <= #str then
-               table.insert(replaced, str:sub(currstrstart))
+               _tl_table.insert(replaced, str:sub(currstrstart))
             end
 
             local h = 0
-            local finalstr = table.concat(replaced)
+            local finalstr = _tl_table.concat(replaced)
             for _ in finalstr:gmatch("\n") do
                h = h + 1
             end
@@ -802,7 +821,7 @@ function lua_generator.generate(ast, gen_target, opts)
          if r.fields and r.is_userdata then
             lua_type = "userdata"
          end
-         table.insert(out, lua_type)
+         _tl_table.insert(out, lua_type)
          return out
       end,
    }

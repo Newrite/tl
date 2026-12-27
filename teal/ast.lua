@@ -1,4 +1,4 @@
-local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local assert = _tl_compat and _tl_compat.assert or assert; local ipairs = _tl_compat and _tl_compat.ipairs or ipairs; local math = _tl_compat and _tl_compat.math or math; local pairs = _tl_compat and _tl_compat.pairs or pairs; local string = _tl_compat and _tl_compat.string or string; local table = _tl_compat and _tl_compat.table or table
+local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local _tl_assert = _tl_compat and _tl_compat.assert or assert; local _tl_integer; do local ty, floor = type, math.floor; _tl_integer = function(v) return ty(v) == "number" and v >= -9007199254740992 and v <= 9007199254740992 and v == floor(v) end end; local _tl_ipairs = _tl_compat and _tl_compat.ipairs or ipairs; local _tl_pairs = _tl_compat and _tl_compat.pairs or pairs; local _tl_string = _tl_compat and _tl_compat.string or string; local _tl_table = _tl_compat and _tl_compat.table or table
 local reader = require("teal.block")
 
 
@@ -98,6 +98,9 @@ local lexer = require("teal.lexer")
 local parse_type
 local parse_type_list
 local parse_typeargs_if_any
+
+
+
 
 
 
@@ -436,11 +439,11 @@ local function new_node(state, block, kind)
 end
 
 local function fail(state, block, msg)
-   table.insert(state.errs, {
+   _tl_table.insert(state.errs, {
       filename = state.filename,
       y = block and block.y or 1,
       x = block and block.x or 1,
-      msg = assert(msg, "syntax error, but no error message provided"),
+      msg = _tl_assert(msg, "syntax error, but no error message provided"),
    })
    return false
 end
@@ -450,10 +453,10 @@ local parse_expression
 
 local function parse_list(state, block, node, parse_fn)
    if not block then return node end
-   for _, item_block in ipairs(block) do
+   for _, item_block in _tl_ipairs(block) do
       local parsed_item = parse_fn(state, item_block)
       if parsed_item then
-         table.insert(node, parsed_item)
+         _tl_table.insert(node, parsed_item)
       end
    end
    return node
@@ -484,7 +487,7 @@ local function parse_variable_list(state, block, as_expression)
       local dummy_block = { kind = "variable_list", y = 1, x = 1, tk = "", yend = 1, xend = 1 }
       node = new_node(state, dummy_block, "variable_list")
    end
-   for _, var_block in ipairs(block) do
+   for _, var_block in _tl_ipairs(block) do
       local var_node
       if not as_expression and var_block.kind == "identifier" then
          var_node = new_node(state, var_block)
@@ -500,7 +503,7 @@ local function parse_variable_list(state, block, as_expression)
       end
 
       if var_node then
-         table.insert(node, var_node)
+         _tl_table.insert(node, var_node)
       end
    end
    return node
@@ -521,7 +524,7 @@ local function parse_argument_list(state, block)
    local min_arity = 0
    local has_varargs = false
 
-   for _, arg_block in ipairs(block) do
+   for _, arg_block in _tl_ipairs(block) do
       local arg_node = new_node(state, arg_block, "argument")
       if not arg_node then
          fail(state, arg_block, "invalid argument")
@@ -533,7 +536,7 @@ local function parse_argument_list(state, block)
 
          local is_optional = false
          local vararg_name
-         for _, child in ipairs(arg_block) do
+         for _, child in _tl_ipairs(arg_block) do
             if type(child) == "table" then
                if child.kind == "question" then
                   is_optional = true
@@ -555,7 +558,7 @@ local function parse_argument_list(state, block)
 
          arg_node.opt = is_optional
 
-         table.insert(node, arg_node)
+         _tl_table.insert(node, arg_node)
       end
    end
 
@@ -587,7 +590,7 @@ local function comment_block_end_y(cb)
       return cb.yend
    end
    local text = cb.tk or ""
-   local _, newlines = string.gsub(text, "\n", "")
+   local _, newlines = _tl_string.gsub(text, "\n", "")
    return cb.y + newlines
 end
 
@@ -606,7 +609,7 @@ local function extract_attached_comments(pending, target)
       local diff_y = target.y - comment_block_end_y(last)
 
       if diff_y >= 0 and diff_y <= 1 then
-         table.remove(pending, #pending)
+         _tl_table.remove(pending, #pending)
          return { comment_block_to_comment(last) }
       else
          return nil
@@ -634,15 +637,15 @@ local function extract_attached_comments(pending, target)
 
    local attached_blocks = {}
    for i = first, #pending do
-      table.insert(attached_blocks, pending[i])
+      _tl_table.insert(attached_blocks, pending[i])
    end
    for i = #pending, first, -1 do
-      table.remove(pending, i)
+      _tl_table.remove(pending, i)
    end
 
    local comments = {}
-   for _, cb in ipairs(attached_blocks) do
-      table.insert(comments, comment_block_to_comment(cb))
+   for _, cb in _tl_ipairs(attached_blocks) do
+      _tl_table.insert(comments, comment_block_to_comment(cb))
    end
    return comments
 end
@@ -654,11 +657,11 @@ local function flush_unattached_comments(node, pending)
    if not node.unattached_comments then
       node.unattached_comments = {}
    end
-   for _, cb in ipairs(pending) do
-      table.insert(node.unattached_comments, comment_block_to_comment(cb))
+   for _, cb in _tl_ipairs(pending) do
+      _tl_table.insert(node.unattached_comments, comment_block_to_comment(cb))
    end
    for i = #pending, 1, -1 do
-      table.remove(pending, i)
+      _tl_table.remove(pending, i)
    end
 end
 
@@ -676,9 +679,9 @@ local function parse_statements(state, block, toplevel)
    end
 
    local parsed_item
-   for _, item_block in ipairs(block) do
+   for _, item_block in _tl_ipairs(block) do
       if item_block.kind == "comment" then
-         table.insert(pending_comments, item_block)
+         _tl_table.insert(pending_comments, item_block)
       elseif item_block.kind == ";" then
          if #node > 0 then
             node[#node].semicolon = true
@@ -697,17 +700,17 @@ local function parse_statements(state, block, toplevel)
                flush_unattached_comments(node, pending_comments)
             else
                for i = #pending_comments, 1, -1 do
-                  table.remove(pending_comments, i)
+                  _tl_table.remove(pending_comments, i)
                end
             end
 
 
             if parsed_item.kind == "statements" then
-               for _, c in ipairs(parsed_item) do
-                  table.insert(node, c)
+               for _, c in _tl_ipairs(parsed_item) do
+                  _tl_table.insert(node, c)
                end
             else
-               table.insert(node, parsed_item)
+               _tl_table.insert(node, parsed_item)
             end
          end
       end
@@ -773,7 +776,7 @@ parse_expression = function(state, block)
                end
             end
             if r then
-               table.insert(state.required_modules, r)
+               _tl_table.insert(state.required_modules, r)
             end
          elseif op_info.op == "as" or op_info.op == "is" then
             node.e2 = new_node(state, block[reader.BLOCK_INDEXES.OP.E2], "cast")
@@ -831,7 +834,7 @@ parse_expression = function(state, block)
    elseif kind == "paren" then
       node.e1 = parse_expression(state, block[reader.BLOCK_INDEXES.PAREN.EXP])
    elseif kind == "literal_table" then
-      for _, item_block in ipairs(block) do
+      for _, item_block in _tl_ipairs(block) do
          local item_node = new_node(state, item_block, "literal_table_item")
          if item_node then
             if item_block.tk == "[" then
@@ -858,7 +861,7 @@ parse_expression = function(state, block)
                   end
                end
             end
-            table.insert(node, item_node)
+            _tl_table.insert(node, item_node)
          end
       end
    elseif kind == "function" then
@@ -935,9 +938,9 @@ local function parse_newtype(state, block)
             enum_type.enumset = {}
             enum_type.value_comments = {}
             local pending_comments = {}
-            for _, value_block in ipairs(inner_type) do
+            for _, value_block in _tl_ipairs(inner_type) do
                if value_block.kind == "comment" then
-                  table.insert(pending_comments, value_block)
+                  _tl_table.insert(pending_comments, value_block)
                elseif value_block and value_block.tk then
                   local value_str = value_block.tk
                   if value_block.kind == "string" then
@@ -951,7 +954,7 @@ local function parse_newtype(state, block)
                      enum_type.value_comments[value_str] = comments
                   else
                      for i = #pending_comments, 1, -1 do
-                        table.remove(pending_comments, i)
+                        _tl_table.remove(pending_comments, i)
                      end
                   end
                end
@@ -994,12 +997,12 @@ end
 local parse_fns = {}
 
 parse_fns.local_declaration = function(state, block)
-   assert(block)
+   _tl_assert(block)
    local node = new_node(state, block)
    node.vars = parse_variable_list(state, block[reader.BLOCK_INDEXES.LOCAL_DECLARATION.VARS], false)
 
    if node.vars then
-      for _, var_node in ipairs(node.vars) do
+      for _, var_node in _tl_ipairs(node.vars) do
          if var_node.kind == "variable" then
             var_node.is_lvalue = true
          elseif var_node.kind == "op" and var_node.op and (var_node.op.op == "@index" or var_node.op.op == ".") then
@@ -1030,7 +1033,7 @@ end
 parse_fns.global_declaration = parse_fns.local_declaration
 
 parse_fns.assignment = function(state, block)
-   assert(block)
+   _tl_assert(block)
    local node = new_node(state, block)
    node.vars = parse_variable_list(state, block[reader.BLOCK_INDEXES.ASSIGNMENT.VARS], true)
    if block[reader.BLOCK_INDEXES.ASSIGNMENT.EXPS] and block[reader.BLOCK_INDEXES.ASSIGNMENT.EXPS].kind == "expression_list" then
@@ -1038,7 +1041,7 @@ parse_fns.assignment = function(state, block)
    end
 
    if node.vars then
-      for _, var_node in ipairs(node.vars) do
+      for _, var_node in _tl_ipairs(node.vars) do
          if var_node.kind == "variable" then
             var_node.is_lvalue = true
          elseif var_node.kind == "op" and var_node.op and (var_node.op.op == "@index" or var_node.op.op == ".") then
@@ -1050,12 +1053,12 @@ parse_fns.assignment = function(state, block)
 end
 
 parse_fns["if"] = function(state, block)
-   assert(block)
+   _tl_assert(block)
    local node = new_node(state, block)
 
    node.if_blocks = {}
 
-   for i, if_block_block in ipairs(block) do
+   for i, if_block_block in _tl_ipairs(block) do
       local if_block_node = new_node(state, if_block_block, "if_block")
       if not if_block_node then
          fail(state, if_block_block, "invalid if block")
@@ -1080,7 +1083,7 @@ parse_fns["if"] = function(state, block)
             fail(state, if_block_block, "invalid block body")
          end
 
-         table.insert(node.if_blocks, if_block_node)
+         _tl_table.insert(node.if_blocks, if_block_node)
       end
    end
 
@@ -1121,7 +1124,7 @@ parse_fns["while"] = function(state, block)
 end
 
 parse_fns.fornum = function(state, block)
-   assert(block)
+   _tl_assert(block)
    local node = new_node(state, block)
 
    node.var = new_node(state, block[reader.BLOCK_INDEXES.FORNUM.VAR], "identifier")
@@ -1206,7 +1209,7 @@ parse_fns["goto"] = function(state, block)
 end
 
 parse_fns.label = function(state, block)
-   assert(block)
+   _tl_assert(block)
    local node = new_node(state, block)
    if block[reader.BLOCK_INDEXES.LABEL.NAME] then
       node.label = block[reader.BLOCK_INDEXES.LABEL.NAME].tk
@@ -1215,7 +1218,7 @@ parse_fns.label = function(state, block)
 end
 
 parse_fns.local_function = function(state, block)
-   assert(block)
+   _tl_assert(block)
    local node = new_node(state, block, "local_function")
 
    if not block[reader.BLOCK_INDEXES.LOCAL_FUNCTION.NAME] then
@@ -1254,7 +1257,7 @@ parse_fns.local_function = function(state, block)
 end
 
 parse_fns.local_macro = function(state, block)
-   assert(block)
+   _tl_assert(block)
    if not block[reader.BLOCK_INDEXES.LOCAL_MACRO.NAME] then
       fail(state, block, "local macro missing name")
       return
@@ -1316,22 +1319,22 @@ function block_to_constructor(state, block)
       local it = new_node(state, owner, "literal_table_item")
       it.key_parsed = "short"
       it.key = new_node(state, owner, "identifier")
-      it.key.tk = string.format("%q", keyname)
+      it.key.tk = _tl_string.format("%q", keyname)
       it.value = new_node(state, owner, "string")
-      it.value.tk = string.format("%q", value)
+      it.value.tk = _tl_string.format("%q", value)
       it.value.conststr = value
-      table.insert(tbl, it)
+      _tl_table.insert(tbl, it)
    end
 
    local function add_number_field(tbl, owner, keyname, value)
       local it = new_node(state, owner, "literal_table_item")
       it.key_parsed = "short"
       it.key = new_node(state, owner, "identifier")
-      it.key.tk = string.format("%q", keyname)
+      it.key.tk = _tl_string.format("%q", keyname)
       it.value = new_node(state, owner, "number")
       it.value.tk = tostring(value)
       it.value.constnum = value
-      table.insert(tbl, it)
+      _tl_table.insert(tbl, it)
    end
 
    local node = new_node(state, block, "literal_table")
@@ -1363,13 +1366,13 @@ function block_to_constructor(state, block)
    end
 
    local numeric_keys = {}
-   for k, v in pairs(block) do
-      if math.type(k) == "integer" and v and v.kind ~= nil then
-         table.insert(numeric_keys, k)
+   for k, v in _tl_pairs(block) do
+      if _tl_integer(k) and v and v.kind ~= nil then
+         _tl_table.insert(numeric_keys, k)
       end
    end
-   table.sort(numeric_keys)
-   for _, i in ipairs(numeric_keys) do
+   _tl_table.sort(numeric_keys)
+   for _, i in _tl_ipairs(numeric_keys) do
       local child = block[i]
       local item = new_node(state, child, "literal_table_item")
       item.key_parsed = "long"
@@ -1377,14 +1380,14 @@ function block_to_constructor(state, block)
       item.key.tk = tostring(i)
       item.key.constnum = i
       item.value = block_to_constructor(state, child)
-      table.insert(node, item)
+      _tl_table.insert(node, item)
    end
 
    return node
 end
 
 parse_fns.macro_var = function(state, block)
-   assert(block)
+   _tl_assert(block)
    if not state.in_macro_quote then
       fail(state, block, "macro variables can only appear in macro quotes")
       return
@@ -1397,7 +1400,7 @@ parse_fns.macro_var = function(state, block)
 end
 
 parse_fns.global_function = function(state, block)
-   assert(block)
+   _tl_assert(block)
    local node = new_node(state, block, "global_function")
 
    if not block[reader.BLOCK_INDEXES.GLOBAL_FUNCTION.NAME] then
@@ -1436,7 +1439,7 @@ parse_fns.global_function = function(state, block)
 end
 
 parse_fns.record_function = function(state, block)
-   assert(block)
+   _tl_assert(block)
    local node = new_node(state, block, "record_function")
    if node then
       node.tk = "function"
@@ -1508,7 +1511,7 @@ parse_fns.record_function = function(state, block)
       if self_node then
          self_node.tk = "self"
          self_node.is_self = true
-         table.insert(node.args, 1, self_node)
+         _tl_table.insert(node.args, 1, self_node)
          node.min_arity = node.min_arity + 1
       end
    end
@@ -1525,7 +1528,7 @@ parse_fns.record_function = function(state, block)
 end
 
 parse_fns.pragma = function(state, block)
-   assert(block)
+   _tl_assert(block)
    local node = new_node(state, block)
 
    if block[reader.BLOCK_INDEXES.PRAGMA.KEY] then
@@ -1538,7 +1541,7 @@ parse_fns.pragma = function(state, block)
 end
 
 parse_fns.local_type = function(state, block)
-   assert(block)
+   _tl_assert(block)
    local node = new_node(state, block)
 
    if block[reader.BLOCK_INDEXES.LOCAL_TYPE.VAR] then
@@ -1561,7 +1564,7 @@ parse_fns.local_type = function(state, block)
    return node
 end
 parse_fns.global_type = function(state, block)
-   assert(block)
+   _tl_assert(block)
    local node = new_node(state, block)
 
    if block[reader.BLOCK_INDEXES.GLOBAL_TYPE.VAR] then
@@ -1584,11 +1587,11 @@ parse_fns.global_type = function(state, block)
    return node
 end
 parse_fns.interface = function(state, block)
-   assert(block)
+   _tl_assert(block)
    return new_node(state, block)
 end
 parse_fns.local_macroexp = function(state, block)
-   assert(block)
+   _tl_assert(block)
    local node = new_node(state, block, "local_macroexp")
 
    if block[reader.BLOCK_INDEXES.LOCAL_MACROEXP.NAME] then
@@ -1602,7 +1605,7 @@ parse_fns.local_macroexp = function(state, block)
    return node
 end
 parse_fns.macroexp = function(state, block)
-   assert(block)
+   _tl_assert(block)
    local node = new_node(state, block, "macroexp")
 
    local idx = 1
@@ -1704,7 +1707,7 @@ parse_typeargs_if_any = function(state, block)
 
    local out = {}
 
-   for _, ta_block_item in ipairs(block) do
+   for _, ta_block_item in _tl_ipairs(block) do
       if ta_block_item.kind == "typeargs" then
          local ta = new_type(state, ta_block_item, "typearg")
          local ok = true
@@ -1729,7 +1732,7 @@ parse_typeargs_if_any = function(state, block)
                end
             end
 
-            table.insert(out, ta)
+            _tl_table.insert(out, ta)
          end
       end
    end
@@ -1815,7 +1818,7 @@ local function store_field_in_record(state, block, name, newt, def, meta, commen
       if comments then
          field_comments[name] = { comments }
       end
-      table.insert(order, name)
+      _tl_table.insert(order, name)
       return
    end
 
@@ -1839,11 +1842,11 @@ local function store_field_in_record(state, block, name, newt, def, meta, commen
             field_comments[name] = {}
          end
          while #field_comments[name] < (#poly.types - 1) do
-            table.insert(field_comments[name], {})
+            _tl_table.insert(field_comments[name], {})
          end
-         table.insert(field_comments[name], comments)
+         _tl_table.insert(field_comments[name], comments)
       elseif field_comments and field_comments[name] then
-         table.insert(field_comments[name], {})
+         _tl_table.insert(field_comments[name], {})
       end
    end
 
@@ -1854,7 +1857,7 @@ local function store_field_in_record(state, block, name, newt, def, meta, commen
          fields[name] = p
          store_comment_for_poly(p)
       elseif oldt.typename == "poly" then
-         table.insert((oldt).types, newt)
+         _tl_table.insert((oldt).types, newt)
          store_comment_for_poly(oldt)
       else
          fail(state, block, "attempt to redeclare field '" .. name .. "' (only functions can be overloaded)")
@@ -1889,13 +1892,13 @@ parse_record_like_type = function(state, block, typename)
 
    if block[reader.BLOCK_INDEXES.RECORD.INTERFACES] and block[reader.BLOCK_INDEXES.RECORD.INTERFACES].kind == "interface_list" then
       decl.interface_list = decl.interface_list or {}
-      for _, iface in ipairs(block[reader.BLOCK_INDEXES.RECORD.INTERFACES]) do
-         table.insert(decl.interface_list, parse_type(state, iface))
+      for _, iface in _tl_ipairs(block[reader.BLOCK_INDEXES.RECORD.INTERFACES]) do
+         _tl_table.insert(decl.interface_list, parse_type(state, iface))
       end
    end
 
    local userdata_seen = false
-   for _, child in ipairs(block) do
+   for _, child in _tl_ipairs(block) do
       if child.kind == "userdata" then
          if userdata_seen then
             fail(state, child, "duplicated 'userdata' declaration")
@@ -1908,9 +1911,9 @@ parse_record_like_type = function(state, block, typename)
    local function parse_field_list(list_block, meta)
       if not list_block then return end
       local pending_field_comments = {}
-      for _, fld in ipairs(list_block) do
+      for _, fld in _tl_ipairs(list_block) do
          if fld.kind == "comment" then
-            table.insert(pending_field_comments, fld)
+            _tl_table.insert(pending_field_comments, fld)
          elseif fld.kind == "record_field" then
             local name_node = fld[reader.BLOCK_INDEXES.RECORD_FIELD.NAME]
             local comments = extract_attached_comments(pending_field_comments, name_node or fld)
@@ -1926,7 +1929,7 @@ parse_record_like_type = function(state, block, typename)
             end
             store_field_in_record(state, fld, field_name, t, decl, meta, comments)
             for i = #pending_field_comments, 1, -1 do
-               table.remove(pending_field_comments, i)
+               _tl_table.remove(pending_field_comments, i)
             end
          elseif fld.kind == "local_type" then
             local target = fld[reader.BLOCK_INDEXES.LOCAL_TYPE.VAR] or fld
@@ -1939,11 +1942,11 @@ parse_record_like_type = function(state, block, typename)
                end
             end
             for i = #pending_field_comments, 1, -1 do
-               table.remove(pending_field_comments, i)
+               _tl_table.remove(pending_field_comments, i)
             end
          else
             for i = #pending_field_comments, 1, -1 do
-               table.remove(pending_field_comments, i)
+               _tl_table.remove(pending_field_comments, i)
             end
          end
       end
@@ -1991,36 +1994,36 @@ parse_simple_type_or_nominal = function(state, block)
       local current_block_idx = 1
 
       if block[current_block_idx] and block[current_block_idx].kind == "identifier" then
-         table.insert(typ.names, block[current_block_idx].tk)
+         _tl_table.insert(typ.names, block[current_block_idx].tk)
          current_block_idx = current_block_idx + 1
       elseif block.tk and block.tk ~= "" then
-         table.insert(typ.names, block.tk)
+         _tl_table.insert(typ.names, block.tk)
       else
          if name_block and name_block.kind == "identifier" then
-            table.insert(typ.names, name_block.tk)
+            _tl_table.insert(typ.names, name_block.tk)
             if block[1] == name_block then
                current_block_idx = current_block_idx + 1
             end
          else
             fail(state, block, "Nominal type block has no initial name part in tk or first child.")
-            table.insert(typ.names, "unknown_nominal_type")
+            _tl_table.insert(typ.names, "unknown_nominal_type")
             return typ
          end
       end
 
 
       while block[current_block_idx] and block[current_block_idx].kind == "identifier" do
-         table.insert(typ.names, block[current_block_idx].tk)
+         _tl_table.insert(typ.names, block[current_block_idx].tk)
          current_block_idx = current_block_idx + 1
       end
 
 
       if block[current_block_idx] and block[current_block_idx].kind == "type_list" then
          typ.typevals = {}
-         for _, tv_block in ipairs(block[current_block_idx]) do
+         for _, tv_block in _tl_ipairs(block[current_block_idx]) do
             local parsed_tv = parse_type(state, tv_block)
             if parsed_tv then
-               table.insert(typ.typevals, parsed_tv)
+               _tl_table.insert(typ.typevals, parsed_tv)
             else
                fail(state, tv_block, "Invalid type argument in nominal type.")
             end
@@ -2028,7 +2031,7 @@ parse_simple_type_or_nominal = function(state, block)
       end
       if #typ.names == 0 then
          fail(state, block, "Nominal type ended up with no name parts.")
-         table.insert(typ.names, block.tk or "unknown_nominal_final")
+         _tl_table.insert(typ.names, block.tk or "unknown_nominal_final")
       end
       return typ
    end
@@ -2070,16 +2073,16 @@ parse_base_type = function(state, block)
    elseif block.kind == "type_list" and block.tk == "{" then
       local decl = new_type(state, block, "tupletable")
       decl.types = {}
-      for _, t in ipairs(block) do
-         table.insert(decl.types, parse_type(state, t))
+      for _, t in _tl_ipairs(block) do
+         _tl_table.insert(decl.types, parse_type(state, t))
       end
       end_at(decl, block)
       return decl
    elseif block.kind == "union_type" then
       local u = new_type(state, block, "union")
       u.types = {}
-      for _, t in ipairs(block) do
-         table.insert(u.types, parse_type(state, t))
+      for _, t in _tl_ipairs(block) do
+         _tl_table.insert(u.types, parse_type(state, t))
       end
       end_at(u, block)
       return u
@@ -2107,8 +2110,8 @@ parse_type = function(state, block)
    if block.kind == "union_type" then
       local u = new_type(state, block, "union")
       u.types = {}
-      for _, t in ipairs(block) do
-         table.insert(u.types, parse_base_type(state, t))
+      for _, t in _tl_ipairs(block) do
+         _tl_table.insert(u.types, parse_base_type(state, t))
       end
       return u
    end
@@ -2136,12 +2139,12 @@ parse_type_list = function(state, block, mode)
       return t, maybe_method, min_arity
    end
 
-   assert(block.kind == "tuple_type")
+   _tl_assert(block.kind == "tuple_type")
    local type_list_block = block[1]
-   assert(type_list_block.kind == "type_list")
-   assert(not block[2])
+   _tl_assert(type_list_block.kind == "type_list")
+   _tl_assert(not block[2])
 
-   for idx, item in ipairs(type_list_block) do
+   for idx, item in _tl_ipairs(type_list_block) do
       if item.kind == "argument_type" then
          local arg_name = item[reader.BLOCK_INDEXES.ARGUMENT_TYPE.NAME]
          local arg_type = item[reader.BLOCK_INDEXES.ARGUMENT_TYPE.TYPE]
@@ -2154,7 +2157,7 @@ parse_type_list = function(state, block, mode)
 
          local typ = parse_type(state, arg_type)
          if typ then
-            table.insert(list, typ)
+            _tl_table.insert(list, typ)
          else
             fail(state, item, "invalid type in list")
          end
@@ -2186,7 +2189,7 @@ parse_type_list = function(state, block, mode)
       else
          local parsed_type = parse_type(state, item)
          if parsed_type then
-            table.insert(list, parsed_type)
+            _tl_table.insert(list, parsed_type)
          else
             fail(state, item, "invalid type in list")
          end
@@ -2228,7 +2231,7 @@ function ast.node_is_require_call(n)
 end
 
 function ast.node_at(w, n)
-   n.f = assert(w.f)
+   n.f = _tl_assert(w.f)
    n.x = w.x
    n.y = w.y
    return n

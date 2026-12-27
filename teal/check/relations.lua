@@ -1,4 +1,4 @@
-local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local ipairs = _tl_compat and _tl_compat.ipairs or ipairs; local math = _tl_compat and _tl_compat.math or math; local pairs = _tl_compat and _tl_compat.pairs or pairs; local string = _tl_compat and _tl_compat.string or string; local table = _tl_compat and _tl_compat.table or table; local errors = require("teal.errors")
+local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local _tl_ipairs = _tl_compat and _tl_compat.ipairs or ipairs; local _tl_math = _tl_compat and _tl_compat.math or math; local _tl_pairs = _tl_compat and _tl_compat.pairs or pairs; local _tl_table = _tl_compat and _tl_compat.table or table; local errors = require("teal.errors")
 
 
 local types = require("teal.types")
@@ -84,7 +84,7 @@ local function compare_map(ck, ak, bk, av, bv, no_hack)
    end
    if errs_k and errs_v then
       for i = 1, #errs_v do
-         table.insert(errs_k, errs_v[i])
+         _tl_table.insert(errs_k, errs_v[i])
       end
       return false, errs_k
    end
@@ -143,7 +143,7 @@ local function subtype_record(ck, a, b)
    end
 
    if a.types and b.types then
-      local size = math.min(#a.types, #b.types)
+      local size = _tl_math.min(#a.types, #b.types)
       for i = 1, size do
          if not ck:is_a(a.types[i], b.types[i]) then
             return false, { errors.new("tuple parts have incompatible element types") }
@@ -157,7 +157,7 @@ local function subtype_record(ck, a, b)
    end
 
    local errs = {}
-   for _, k in ipairs(a.field_order) do
+   for _, k in _tl_ipairs(a.field_order) do
       local ak = a.fields[k]
       local bk = b.fields[k]
       if bk then
@@ -166,11 +166,11 @@ local function subtype_record(ck, a, b)
             ck:add_errors_prefixing(nil, fielderrs, "record field doesn't match: " .. k .. ": ", errs)
          end
       elseif b.typename == "record" then
-         table.insert(errs, errors.new("record field doesn't exist: " .. k))
+         _tl_table.insert(errs, errors.new("record field doesn't exist: " .. k))
       end
    end
    if #errs > 0 then
-      for _, err in ipairs(errs) do
+      for _, err in _tl_ipairs(errs) do
          err.msg = show_type(a) .. " is not a " .. show_type(b) .. ": " .. err.msg
       end
       return false, errs
@@ -220,7 +220,7 @@ local function is_in_interface_list(ck, r, iface)
       return false
    end
 
-   for _, t in ipairs(r.interface_list) do
+   for _, t in _tl_ipairs(r.interface_list) do
       if ck:is_a(t, iface) then
          return true
       end
@@ -333,9 +333,9 @@ do
 end
 
 local function has_all_types_of(ck, t1s, t2s)
-   for _, t1 in ipairs(t1s) do
+   for _, t1 in _tl_ipairs(t1s) do
       local found = false
-      for _, t2 in ipairs(t2s) do
+      for _, t2 in _tl_ipairs(t2s) do
          if ck:same_type(t2, t1) then
             found = true
             break
@@ -378,7 +378,7 @@ relations.eqtype_relations = {
    ["emptytable"] = emptytable_relations,
    ["tupletable"] = {
       ["tupletable"] = function(ck, a, b)
-         for i = 1, math.min(#a.types, #b.types) do
+         for i = 1, _tl_math.min(#a.types, #b.types) do
             if not ck:same_type(a.types[i], b.types[i]) then
                return false, { types.error("in tuple entry " .. tostring(i) .. ": got %s, expected %s", a.types[i], b.types[i]) }
             end
@@ -486,7 +486,7 @@ relations.eqtype_relations = {
 
 
 local function exists_supertype_in(ck, t, xs)
-   for _, x in ipairs(xs.types) do
+   for _, x in _tl_ipairs(xs.types) do
       if ck:is_a(t, x) then
          return x
       end
@@ -495,7 +495,7 @@ end
 
 
 local function forall_are_subtype_of(ck, xs, t)
-   for _, x in ipairs(xs.types) do
+   for _, x in _tl_ipairs(xs.types) do
       if not ck:is_a(x, t) then
          return false
       end
@@ -519,7 +519,7 @@ local function subtype_array(ck, a, b)
    end
    if a.consttypes and #a.consttypes > 1 then
 
-      for _, e in ipairs(a.consttypes) do
+      for _, e in _tl_ipairs(a.consttypes) do
          if not ck:is_a(e, b.elements) then
             return false, { types.error("%s is not a member of %s", e, b.elements) }
          end
@@ -573,7 +573,7 @@ relations.subtype_relations = {
       end,
       ["union"] = function(ck, a, b)
          local used = {}
-         for _, t in ipairs(a.types) do
+         for _, t in _tl_ipairs(a.types) do
             ck:begin_implied_scope()
             local u = exists_supertype_in(ck, t, b)
             ck:end_implied_scope()
@@ -584,7 +584,7 @@ relations.subtype_relations = {
                used[u] = t
             end
          end
-         for u, t in pairs(used) do
+         for u, t in _tl_pairs(used) do
             ck:is_a(t, u)
          end
          return true
@@ -673,7 +673,7 @@ relations.subtype_relations = {
    ["emptytable"] = emptytable_relations,
    ["tupletable"] = {
       ["tupletable"] = function(ck, a, b)
-         for i = 1, math.min(#a.types, #b.types) do
+         for i = 1, _tl_math.min(#a.types, #b.types) do
             if not ck:is_a(a.types[i], b.types[i]) then
                return false, { types.error("in tuple entry " ..
                tostring(i) .. ": got %s, expected %s",
@@ -730,7 +730,7 @@ relations.subtype_relations = {
             return false, { errors.new("can't match a record to a map with non-string keys") }
          end
 
-         for _, k in ipairs(a.field_order) do
+         for _, k in _tl_ipairs(a.field_order) do
             local bk = b.keys
             if bk.typename == "enum" and not bk.enumset[k] then
                return false, { errors.new("key is not an enum value: " .. k) }
@@ -796,7 +796,7 @@ relations.subtype_relations = {
 
          local aa, ba = a.args.tuple, b.args.tuple
          if (not b.args.is_va) and (ck.feat_arity and (#aa > #ba and a.min_arity > b.min_arity)) then
-            table.insert(errs, types.error("incompatible number of arguments: got " .. show_arity(a) .. " %s, expected " .. show_arity(b) .. " %s", a.args, b.args))
+            _tl_table.insert(errs, types.error("incompatible number of arguments: got " .. show_arity(a) .. " %s, expected " .. show_arity(b) .. " %s", a.args, b.args))
          else
             for i = ((a.is_method or b.is_method) and 2 or 1), #aa do
                local ai = aa[i]
@@ -810,7 +810,7 @@ relations.subtype_relations = {
          local ar, br = a.rets.tuple, b.rets.tuple
          local diff_by_va = #br - #ar == 1 and b.rets.is_va
          if #ar < #br and not diff_by_va then
-            table.insert(errs, types.error("incompatible number of returns: got " .. #ar .. " %s, expected " .. #br .. " %s", a.rets, b.rets))
+            _tl_table.insert(errs, types.error("incompatible number of returns: got " .. #ar .. " %s, expected " .. #br .. " %s", a.rets, b.rets))
          else
             local nrets = #br
             if diff_by_va then
@@ -900,7 +900,7 @@ relations.subtype_relations = {
 
 
       ["poly"] = function(ck, a, b)
-         for _, t in ipairs(b.types) do
+         for _, t in _tl_ipairs(b.types) do
             if not ck:is_a(a, t) then
                return false, { errors.new("cannot match against all alternatives of the polymorphic type") }
             end

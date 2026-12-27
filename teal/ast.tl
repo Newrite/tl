@@ -175,6 +175,9 @@ local record Node
 
    -- expressions
    op: Operator
+   compat_ref: string
+   compat_alias: string
+   runtime_type: string
    e1: Node
    e2: Node
    constnum: number

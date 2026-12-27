@@ -1,4 +1,4 @@
-local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local io = _tl_compat and _tl_compat.io or io; local ipairs = _tl_compat and _tl_compat.ipairs or ipairs; local load = _tl_compat and _tl_compat.load or load; local package = _tl_compat and _tl_compat.package or package; local pairs = _tl_compat and _tl_compat.pairs or pairs; local pcall = _tl_compat and _tl_compat.pcall or pcall; local string = _tl_compat and _tl_compat.string or string; local table = _tl_compat and _tl_compat.table or table; local type = type
+local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local _tl_io = _tl_compat and _tl_compat.io or io; local _tl_ipairs = _tl_compat and _tl_compat.ipairs or ipairs; local _tl_load = _tl_compat and _tl_compat.load or load; local _tl_package = _tl_compat and _tl_compat.package or package; local _tl_pairs = _tl_compat and _tl_compat.pairs or pairs; local _tl_pcall = _tl_compat and _tl_compat.pcall or pcall; local _tl_string = _tl_compat and _tl_compat.string or string; local _tl_table = _tl_compat and _tl_compat.table or table; local _tl_type = type
 
 local common = require("tlcli.common")
 local teal = require("teal.init")
@@ -10,7 +10,7 @@ local configuration = {}
 
 local function find_file_in_parent_dirs(fname)
    for _ = 1, 20 do
-      local fd = io.open(fname, "rb")
+      local fd = _tl_io.open(fname, "rb")
       if fd then
          fd:close()
          return fname
@@ -20,7 +20,7 @@ local function find_file_in_parent_dirs(fname)
 end
 
 local function find_in_sequence(seq, value)
-   for _, v in ipairs(seq) do
+   for _, v in _tl_ipairs(seq) do
       if v == value then
          return true
       end
@@ -30,9 +30,9 @@ end
 
 local function prepend_to_lua_paths(directory)
    local path_str = directory
-   local shared_library_ext = package.cpath:match("%.(%w+)%s*$") or "so"
+   local shared_library_ext = _tl_package.cpath:match("%.(%w+)%s*$") or "so"
 
-   if string.sub(path_str, -1) == common.sep then
+   if _tl_string.sub(path_str, -1) == common.sep then
       path_str = path_str:sub(1, -2)
    end
 
@@ -41,31 +41,31 @@ local function prepend_to_lua_paths(directory)
    local lib_path_str = path_str .. "?." .. shared_library_ext .. ";"
    local lua_path_str = path_str .. "?.lua;" .. path_str .. "?/init.lua;"
 
-   package.path = lua_path_str .. package.path
-   package.cpath = lib_path_str .. package.cpath
+   _tl_package.path = lua_path_str .. _tl_package.path
+   _tl_package.cpath = lib_path_str .. _tl_package.cpath
 end
 
 local function validate_config(config)
    local errs, warnings = {}, {}
 
    local function warn(k, fmt, ...)
-      table.insert(warnings, string.format("* in key \"" .. k .. "\": " .. fmt, ...))
+      _tl_table.insert(warnings, _tl_string.format("* in key \"" .. k .. "\": " .. fmt, ...))
    end
    local function fail(k, fmt, ...)
-      table.insert(errs, string.format("* in key \"" .. k .. "\": " .. fmt, ...))
+      _tl_table.insert(errs, _tl_string.format("* in key \"" .. k .. "\": " .. fmt, ...))
    end
 
    local function check_warnings(key)
       local ck = config[key]
-      if type(ck) == "table" then
+      if _tl_type(ck) == "table" then
          local unknown = {}
-         for _, warning in ipairs(ck) do
+         for _, warning in _tl_ipairs(ck) do
             if not warning_set[warning] then
-               table.insert(unknown, string.format("%q", warning))
+               _tl_table.insert(unknown, _tl_string.format("%q", warning))
             end
          end
          if #unknown > 0 then
-            warn(key, "Unknown warning%s in config: %s", #unknown > 1 and "s" or "", table.concat(unknown, ", "))
+            warn(key, "Unknown warning%s in config: %s", #unknown > 1 and "s" or "", _tl_table.concat(unknown, ", "))
          end
       end
    end
@@ -85,7 +85,7 @@ local function validate_config(config)
    }
 
    local function check_key(k, v)
-      if not (type(k) == "string") then
+      if not (_tl_type(k) == "string") then
          fail(tostring(k), "expected a string key")
          return
       end
@@ -101,14 +101,14 @@ local function validate_config(config)
       end
 
       local vk = valid_keys[k]
-      if type(vk) == "table" then
-         if not (type(v) == "string") or not vk[v] then
-            fail(k, "expected one of: %s", table.concat(common.keys(vk), ", "))
+      if _tl_type(vk) == "table" then
+         if not (_tl_type(v) == "string") or not vk[v] then
+            fail(k, "expected one of: %s", _tl_table.concat(common.keys(vk), ", "))
          end
       elseif vk == "{string}" then
-         if type(v) == "table" then
-            for i, val in ipairs(v) do
-               if not (type(val) == "string") then
+         if _tl_type(v) == "table" then
+            for i, val in _tl_ipairs(v) do
+               if not (_tl_type(val) == "string") then
                   fail(k, "expected an array of strings, got %s in position %d", type(val), i)
                end
             end
@@ -116,11 +116,11 @@ local function validate_config(config)
             fail(k, "expected an array of strings")
          end
       elseif vk == "string" then
-         if not (type(v) == "string") then
+         if not (_tl_type(v) == "string") then
             fail(k, "expected a string, got %s", type(v))
          end
       elseif vk == "boolean" then
-         if not (type(v) == "boolean") then
+         if not (_tl_type(v) == "boolean") then
             fail(k, "expected a boolean, got %s", type(v))
          end
       else
@@ -128,7 +128,7 @@ local function validate_config(config)
       end
    end
 
-   for k, v in pairs(config) do
+   for k, v in _tl_pairs(config) do
       check_key(k, v)
    end
 
@@ -152,7 +152,7 @@ function configuration.get()
 
    local config_path = find_file_in_parent_dirs("tlconfig.lua") or "tlconfig.lua"
 
-   local conf_fd = io.open(config_path, "r")
+   local conf_fd = _tl_io.open(config_path, "r")
    if not conf_fd then
       return default
    end
@@ -162,34 +162,34 @@ function configuration.get()
       return default
    end
 
-   local conf_fn, err = load(conf_text)
+   local conf_fn, err = _tl_load(conf_text)
    if not conf_fn then
       common.die("Error loading tlconfig.lua:\n" .. err)
    end
 
-   local ok, user_config = pcall(conf_fn)
+   local ok, user_config = _tl_pcall(conf_fn)
    if not ok then
       err = user_config
       common.die("Error loading tlconfig.lua:\n" .. err)
    end
-   if not (type(user_config) == "table") then
+   if not (_tl_type(user_config) == "table") then
       common.die("Error loading tlconfig.lua")
       return
    end
 
 
    local merged = {}
-   for k, v in pairs(default) do
+   for k, v in _tl_pairs(default) do
       merged[k] = v
    end
-   for k, v in pairs(user_config) do
+   for k, v in _tl_pairs(user_config) do
       merged[k] = v
    end
 
    local conf, errs, warnings = validate_config(merged)
 
    if #errs > 0 then
-      common.die("Error loading tlconfig.lua:\n" .. table.concat(errs, "\n"))
+      common.die("Error loading tlconfig.lua:\n" .. _tl_table.concat(errs, "\n"))
    end
 
    return conf, warnings
@@ -207,13 +207,13 @@ function configuration.merge_config_and_args(tlconfig, args)
       end
       tlconfig._disabled_warnings_set = {}
       tlconfig._warning_errors_set = {}
-      for _, list in ipairs({ tlconfig["disable_warnings"] or {}, args["wdisable"] or {} }) do
-         for _, warning in ipairs(list) do
+      for _, list in _tl_ipairs({ tlconfig["disable_warnings"] or {}, args["wdisable"] or {} }) do
+         for _, warning in _tl_ipairs(list) do
             enable(tlconfig._disabled_warnings_set, warning)
          end
       end
-      for _, list in ipairs({ tlconfig["warning_error"] or {}, args["werror"] or {} }) do
-         for _, warning in ipairs(list) do
+      for _, list in _tl_ipairs({ tlconfig["warning_error"] or {}, args["werror"] or {} }) do
+         for _, warning in _tl_ipairs(list) do
             enable(tlconfig._warning_errors_set, warning)
          end
       end
@@ -221,12 +221,12 @@ function configuration.merge_config_and_args(tlconfig, args)
 
    local source_dir = tlconfig["source_dir"]
    if source_dir and not find_in_sequence(tlconfig.include_dir, source_dir) then
-      table.insert(tlconfig.include_dir, source_dir)
+      _tl_table.insert(tlconfig.include_dir, source_dir)
    end
 
-   for _, include_dir_cli in ipairs(args["include_dir"]) do
+   for _, include_dir_cli in _tl_ipairs(args["include_dir"]) do
       if not find_in_sequence(tlconfig.include_dir, include_dir_cli) then
-         table.insert(tlconfig.include_dir, include_dir_cli)
+         _tl_table.insert(tlconfig.include_dir, include_dir_cli)
       end
    end
 
@@ -254,7 +254,7 @@ function configuration.merge_config_and_args(tlconfig, args)
       end
    end
 
-   for _, include in ipairs(tlconfig["include_dir"]) do
+   for _, include in _tl_ipairs(tlconfig["include_dir"]) do
       prepend_to_lua_paths(include)
    end
 end

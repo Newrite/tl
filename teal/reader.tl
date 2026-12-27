@@ -1217,6 +1217,11 @@ do
             fail(ps, prev_i, "expected an expression")
             return i
          end
+         -- Power binds more tightly than a prefix unary operator.
+         i, e1 = E(ps, i, e1, precedences[1][t1.tk])
+         if not e1 then
+            return i
+         end
          e1 = { f = ps.filename, y = t1.y, x = t1.x, kind = op_kind, [BLOCK_INDEXES.OP.E1] = e1, tk = t1.tk }
       elseif ps.allow_macro_vars and ps.tokens[i].tk == "$" then
          local dtk = ps.tokens[i]

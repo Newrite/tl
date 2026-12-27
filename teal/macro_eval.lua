@@ -1,4 +1,4 @@
-local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local assert = _tl_compat and _tl_compat.assert or assert; local coroutine = _tl_compat and _tl_compat.coroutine or coroutine; local ipairs = _tl_compat and _tl_compat.ipairs or ipairs; local load = _tl_compat and _tl_compat.load or load; local math = _tl_compat and _tl_compat.math or math; local os = _tl_compat and _tl_compat.os or os; local pairs = _tl_compat and _tl_compat.pairs or pairs; local pcall = _tl_compat and _tl_compat.pcall or pcall; local rawlen = _tl_compat and _tl_compat.rawlen or rawlen; local string = _tl_compat and _tl_compat.string or string; local table = _tl_compat and _tl_compat.table or table; local _tl_table_unpack = unpack or table.unpack; local type = type; local utf8 = _tl_compat and _tl_compat.utf8 or utf8; local xpcall = _tl_compat and _tl_compat.xpcall or xpcall; local block = require("teal.block")
+local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local _tl_assert = _tl_compat and _tl_compat.assert or assert; local _tl_coroutine = _tl_compat and _tl_compat.coroutine or coroutine; local _tl_ipairs = _tl_compat and _tl_compat.ipairs or ipairs; local _tl_load = _tl_compat and _tl_compat.load or load; local _tl_math = _tl_compat and _tl_compat.math or math; local _tl_os = _tl_compat and _tl_compat.os or os; local _tl_pairs = _tl_compat and _tl_compat.pairs or pairs; local _tl_pcall = _tl_compat and _tl_compat.pcall or pcall; local _tl_rawlen = _tl_compat and _tl_compat.rawlen or rawlen; local _tl_string = _tl_compat and _tl_compat.string or string; local _tl_table = _tl_compat and _tl_compat.table or table; local _tl_table_unpack = unpack or table.unpack; local _tl_type = type; local _tl_utf8 = _tl_compat and _tl_compat.utf8 or utf8; local _tl_xpcall = _tl_compat and _tl_compat.xpcall or xpcall; local block = require("teal.block")
 
 
 local BLOCK_INDEXES = block.BLOCK_INDEXES
@@ -105,23 +105,23 @@ function macro_eval.new_env(errs)
 
          BLOCK_INDEXES = BLOCK_INDEXES,
 
-         math = math,
-         string = string,
-         table = table,
-         pairs = pairs,
-         ipairs = ipairs,
+         math = _tl_math,
+         string = _tl_string,
+         table = _tl_table,
+         pairs = _tl_pairs,
+         ipairs = _tl_ipairs,
          tostring = tostring,
          tonumber = tonumber,
          type = type,
          error = error,
-         pcall = pcall,
+         pcall = _tl_pcall,
          unpack = (_G).unpack,
          select = select,
-         coroutine = coroutine,
-         assert = assert,
+         coroutine = _tl_coroutine,
+         assert = _tl_assert,
 
          next = next,
-         xpcall = xpcall,
+         xpcall = _tl_xpcall,
          print = print,
          _VERSION = _VERSION,
 
@@ -131,16 +131,16 @@ function macro_eval.new_env(errs)
          rawget = rawget,
          rawset = rawset,
          rawequal = rawequal,
-         rawlen = rawlen,
+         rawlen = _tl_rawlen,
 
-         utf8 = utf8,
+         utf8 = _tl_utf8,
          bit = (_G).bit,
 
          os = {
-            clock = os.clock,
-            date = os.date,
-            difftime = os.difftime,
-            time = os.time,
+            clock = _tl_os.clock,
+            date = _tl_os.date,
+            difftime = _tl_os.difftime,
+            time = _tl_os.time,
          },
 
 
@@ -156,7 +156,7 @@ function macro_eval.new_env(errs)
    env.sandbox.block = function(kind)
       local w = env.where
       if not block.BLOCK_KINDS[kind] then
-         table.insert(errs, { filename = w.f, y = w.y, x = w.x, msg = "unknown block kind: " .. tostring(kind) })
+         _tl_table.insert(errs, { filename = w.f, y = w.y, x = w.x, msg = "unknown block kind: " .. tostring(kind) })
       end
       return { kind = kind, f = w.f, y = w.y, x = w.x, tk = "", yend = w.y, xend = w.x }
    end
@@ -164,7 +164,7 @@ function macro_eval.new_env(errs)
       if b and b.kind == k then
          return b
       end
-      table.insert(errs, { filename = env.where.f, y = env.where.y, x = env.where.x, msg = "expected " .. k .. ", got " .. (b and b.kind or "nil") })
+      _tl_table.insert(errs, { filename = env.where.f, y = env.where.y, x = env.where.x, msg = "expected " .. k .. ", got " .. (b and b.kind or "nil") })
       return nil
    end
 
@@ -203,7 +203,7 @@ local function add_for_shadows(b)
          stmt[LD.EXPS] = at("expression_list")
          stmt[LD.EXPS][1] = at("identifier")
 
-         table.insert(body, 1, stmt)
+         _tl_table.insert(body, 1, stmt)
       end
    end
 
@@ -223,11 +223,11 @@ local function compile_local_macro(mb, filename, read_lang, env, errs)
    local args = mb[BLOCK_INDEXES.LOCAL_MACRO.ARGS]
    if args then
       local idx = 1
-      for _, ab in ipairs(args) do
+      for _, ab in _tl_ipairs(args) do
          local expected
          local annot = ab[BLOCK_INDEXES.ARGUMENT.TYPE]
          if not annot then
-            table.insert(errs, { filename = filename, y = ab.y, x = ab.x, msg = "macro '" .. name .. "' argument missing type; expected 'Statement' or 'Expression'" })
+            _tl_table.insert(errs, { filename = filename, y = ab.y, x = ab.x, msg = "macro '" .. name .. "' argument missing type; expected 'Statement' or 'Expression'" })
          else
             if annot.kind == "nominal_type" and annot[BLOCK_INDEXES.NOMINAL_TYPE.NAME] and annot[BLOCK_INDEXES.NOMINAL_TYPE.NAME].kind == "identifier" then
                local tname = annot[BLOCK_INDEXES.NOMINAL_TYPE.NAME].tk
@@ -236,10 +236,10 @@ local function compile_local_macro(mb, filename, read_lang, env, errs)
                elseif tname == "Expression" then
                   expected = "expr"
                else
-                  table.insert(errs, { filename = filename, y = annot.y, x = annot.x, msg = "macro '" .. name .. "' argument type must be 'Statement' or 'Expression'" })
+                  _tl_table.insert(errs, { filename = filename, y = annot.y, x = annot.x, msg = "macro '" .. name .. "' argument type must be 'Statement' or 'Expression'" })
                end
             else
-               table.insert(errs, { filename = filename, y = annot.y, x = annot.x, msg = "macro '" .. name .. "' argument type must be 'Statement' or 'Expression'" })
+               _tl_table.insert(errs, { filename = filename, y = annot.y, x = annot.x, msg = "macro '" .. name .. "' argument type must be 'Statement' or 'Expression'" })
             end
          end
          if ab.tk == "..." then
@@ -259,25 +259,25 @@ local function compile_local_macro(mb, filename, read_lang, env, errs)
 
    local mast, perrs = ast.parse_blocks(single, filename, read_lang)
    if #perrs > 0 then
-      for _, e in ipairs(perrs) do table.insert(errs, e) end
+      for _, e in _tl_ipairs(perrs) do _tl_table.insert(errs, e) end
       return
    end
 
    local code = lua_generator.generate(mast, "5.1", lua_generator.fast_opts)
-   local chunk, load_err = load(code .. "\nreturn " .. name, name, "t", env.sandbox)
+   local chunk, load_err = _tl_load(code .. "\nreturn " .. name, name, "t", env.sandbox)
    if not chunk then
-      table.insert(errs, { filename = filename, y = mb.y, x = mb.x, msg = load_err })
+      _tl_table.insert(errs, { filename = filename, y = mb.y, x = mb.x, msg = load_err })
       return
    end
-   local ok, fn_raw = pcall(chunk)
+   local ok, fn_raw = _tl_pcall(chunk)
    if not ok then
-      table.insert(errs, { filename = filename, y = mb.y, x = mb.x, msg = tostring(fn_raw) })
+      _tl_table.insert(errs, { filename = filename, y = mb.y, x = mb.x, msg = tostring(fn_raw) })
       return
    end
-   if type(fn_raw) == "function" then
+   if _tl_type(fn_raw) == "function" then
       env.macros[name] = fn_raw
    else
-      table.insert(errs, { filename = filename, y = mb.y, x = mb.x, msg = "macro '" .. name .. "' did not compile to a function" })
+      _tl_table.insert(errs, { filename = filename, y = mb.y, x = mb.x, msg = "macro '" .. name .. "' did not compile to a function" })
       return
    end
    env.signatures[name] = sig
@@ -292,13 +292,13 @@ eval_macro_invocation = function(b, filename, env, errs, context)
    local mexp = b
    local mname_block = mexp[BLOCK_INDEXES.MACRO_INVOCATION.MACRO]
    if not mname_block or mname_block.kind ~= "identifier" then
-      table.insert(errs, { filename = filename, y = b.y, x = b.x, msg = "invalid macro invocation target" })
+      _tl_table.insert(errs, { filename = filename, y = b.y, x = b.x, msg = "invalid macro invocation target" })
       return b
    end
    local mname = mname_block.tk
    local fn = env.macros[mname]
    if not fn then
-      table.insert(errs, { filename = filename, y = b.y, x = b.x, msg = "unknown macro '" .. mname .. "'" })
+      _tl_table.insert(errs, { filename = filename, y = b.y, x = b.x, msg = "unknown macro '" .. mname .. "'" })
       return b
    end
    local argv = {}
@@ -310,7 +310,7 @@ eval_macro_invocation = function(b, filename, env, errs, context)
       local required = #sig.kinds
       local has_vararg = sig.vararg ~= ""
       if provided < required or ((not has_vararg) and provided > required) then
-         table.insert(errs, {
+         _tl_table.insert(errs, {
             filename = filename,
             y = mname_block.y,
             x = mname_block.x,
@@ -320,7 +320,7 @@ eval_macro_invocation = function(b, filename, env, errs, context)
       end
    end
    if args then
-      for i, ab in ipairs(args) do
+      for i, ab in _tl_ipairs(args) do
          if ab.kind == "macro_quote" and ab[BLOCK_INDEXES.MACRO_QUOTE.BLOCK] then
             ab = ab[BLOCK_INDEXES.MACRO_QUOTE.BLOCK]
          end
@@ -330,19 +330,19 @@ eval_macro_invocation = function(b, filename, env, errs, context)
          end
          if expected == "stmt" then
             if not ab or ab.kind ~= "statements" then
-               table.insert(errs, { filename = filename, y = ab and ab.y or b.y, x = ab and ab.x or b.x, msg = "macro '" .. mname .. "' argument " .. tostring(i) .. " must be a Statement" })
+               _tl_table.insert(errs, { filename = filename, y = ab and ab.y or b.y, x = ab and ab.x or b.x, msg = "macro '" .. mname .. "' argument " .. tostring(i) .. " must be a Statement" })
             end
          elseif expected == "expr" then
             if ab and ab.kind == "statements" then
                if #ab == 1 and not is_statement_kind(ab[1].kind) then
                   ab = ab[1]
                else
-                  table.insert(errs, { filename = filename, y = ab.y, x = ab.x, msg = "macro '" .. mname .. "' argument " .. tostring(i) .. " must be an Expression" })
+                  _tl_table.insert(errs, { filename = filename, y = ab.y, x = ab.x, msg = "macro '" .. mname .. "' argument " .. tostring(i) .. " must be an Expression" })
                end
             end
          end
          if ab then
-            table.insert(argv, ab)
+            _tl_table.insert(argv, ab)
          end
       end
    end
@@ -352,14 +352,14 @@ eval_macro_invocation = function(b, filename, env, errs, context)
    local function invoke_macro()
       return fn(_tl_table_unpack(argv, 1, #argv))
    end
-   local ok, res = pcall(invoke_macro)
+   local ok, res = _tl_pcall(invoke_macro)
    env.where = prev_where
    if not ok then
-      table.insert(errs, { filename = filename, y = b.y, x = b.x, msg = tostring(res) })
+      _tl_table.insert(errs, { filename = filename, y = b.y, x = b.x, msg = tostring(res) })
       return b
    end
    if not (res and res.kind) then
-      table.insert(errs, { filename = filename, y = b.y, x = b.x, msg = "macro '" .. mname .. "' did not return a Block" })
+      _tl_table.insert(errs, { filename = filename, y = b.y, x = b.x, msg = "macro '" .. mname .. "' did not return a Block" })
       return b
    end
    local wy = current_where.y
@@ -369,7 +369,7 @@ eval_macro_invocation = function(b, filename, env, errs, context)
       if #res == 1 and not is_statement_kind(res[1].kind) then
          return traverse_invoking_macros(res[1], filename, env, errs, "expr")
       end
-      table.insert(errs, { filename = filename, y = b.y, x = b.x, msg = "macro '" .. mname .. "' returned statements in an expression context" })
+      _tl_table.insert(errs, { filename = filename, y = b.y, x = b.x, msg = "macro '" .. mname .. "' returned statements in an expression context" })
       return b
    end
 
@@ -401,9 +401,9 @@ traverse_invoking_macros = function(b, filename, env, errs, context)
       for i = #b, 1, -1 do
          local patch = patches[i]
          if patch then
-            table.remove(b, i)
+            _tl_table.remove(b, i)
             for j = 1, #patch do
-               table.insert(b, i + j - 1, patch[j])
+               _tl_table.insert(b, i + j - 1, patch[j])
             end
          end
       end
@@ -421,7 +421,7 @@ function macro_eval.compile_all_and_expand(node, filename, read_lang, errs)
       local it = node[i]
       if it and it.kind == "local_macro" then
          compile_local_macro(it, filename, read_lang, env, errs)
-         table.remove(node, i)
+         _tl_table.remove(node, i)
       else
          i = i + 1
       end

@@ -1,4 +1,4 @@
-local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local assert = _tl_compat and _tl_compat.assert or assert; local ipairs = _tl_compat and _tl_compat.ipairs or ipairs; local pairs = _tl_compat and _tl_compat.pairs or pairs; local string = _tl_compat and _tl_compat.string or string; local table = _tl_compat and _tl_compat.table or table; local type = type; local tldebug = require("teal.debug")
+local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local _tl_assert = _tl_compat and _tl_compat.assert or assert; local _tl_ipairs = _tl_compat and _tl_compat.ipairs or ipairs; local _tl_pairs = _tl_compat and _tl_compat.pairs or pairs; local _tl_table = _tl_compat and _tl_compat.table or table; local _tl_type = type; local tldebug = require("teal.debug")
 local TL_DEBUG = tldebug.TL_DEBUG
 
 local types = require("teal.types")
@@ -53,15 +53,15 @@ function Errors.new(filename)
 end
 
 local function insert_error(self, y, x, f, err)
-   err.y = assert(y)
-   err.x = assert(x)
-   err.filename = assert(f)
+   err.y = _tl_assert(y)
+   err.x = _tl_assert(x)
+   err.filename = _tl_assert(f)
 
    if TL_DEBUG then
       tldebug.write("ERROR:" .. err.y .. ":" .. err.x .. ": " .. err.msg .. "\n")
    end
 
-   table.insert(self.errors, err)
+   _tl_table.insert(self.errors, err)
 end
 
 function Errors:add(w, msg, t, ...)
@@ -84,22 +84,22 @@ type_errors.context_name = {
 }
 
 function Errors:node_context(ctx, name)
-   assert(ctx)
+   _tl_assert(ctx)
    local ec = ctx.expected_context
    local cn = type_errors.context_name[ec and ec.kind or ctx.kind]
    return (cn and cn .. ": " or "") .. (ec and ec.name and ec.name .. ": " or "") .. (name and name .. ": " or "")
 end
 
 function Errors:string_context(ctx, name)
-   assert(ctx)
+   _tl_assert(ctx)
    local cn = ctx
    return (cn .. ": " or "") .. (name and name .. ": " or "")
 end
 
 function Errors:get_context(ctx, name)
-   assert(ctx)
+   _tl_assert(ctx)
    local ec = (ctx.kind ~= nil) and ctx.expected_context
-   local cn = (type(ctx) == "string") and ctx or
+   local cn = (_tl_type(ctx) == "string") and ctx or
    (ctx.kind ~= nil) and type_errors.context_name[ec and ec.kind or ctx.kind]
    return (cn and cn .. ": " or "") .. (ec and ec.name and ec.name .. ": " or "") .. (name and name .. ": " or "")
 end
@@ -114,18 +114,18 @@ end
 
 
 function Errors:collect(errs)
-   for _, e in ipairs(errs) do
+   for _, e in _tl_ipairs(errs) do
       insert_error(self, e.y, e.x, e.filename, e)
    end
 end
 
 function Errors:add_warning(tag, w, fmt, ...)
-   assert(w.y)
-   table.insert(self.warnings, {
+   _tl_assert(w.y)
+   _tl_table.insert(self.warnings, {
       y = w.y,
       x = w.x,
       msg = fmt:format(...),
-      filename = assert(w.f),
+      filename = _tl_assert(w.f),
       tag = tag,
    })
 end
@@ -186,7 +186,7 @@ function Errors:add_prefixing(w, src, prefix, dst)
       return
    end
 
-   for _, err in ipairs(src) do
+   for _, err in _tl_ipairs(src) do
       err.msg = prefix .. err.msg
       if w and (
          (err.filename ~= w.f) or
@@ -199,7 +199,7 @@ function Errors:add_prefixing(w, src, prefix, dst)
       end
 
       if dst then
-         table.insert(dst, err)
+         _tl_table.insert(dst, err)
       else
          insert_error(self, err.y, err.x, err.filename, err)
       end
@@ -249,12 +249,12 @@ local function check_var_usage(scope)
       return
    end
    local usage_warnings
-   for name, var in pairs(vars) do
+   for name, var in _tl_pairs(vars) do
       local t = var.t
       if not var_should_be_ignored_for_warnings(name, var) then
          if var.has_been_written_to and not var.has_been_read_from then
             usage_warnings = usage_warnings or {}
-            table.insert(usage_warnings, {
+            _tl_table.insert(usage_warnings, {
                y = var.declared_at.y,
                x = var.declared_at.x,
                name = name,
@@ -273,7 +273,7 @@ local function check_var_usage(scope)
                var.declared_at.elide_type = true
             end
             usage_warnings = usage_warnings or {}
-            table.insert(usage_warnings, { y = var.declared_at.y, x = var.declared_at.x, name = name, var = var, kind = "unused" })
+            _tl_table.insert(usage_warnings, { y = var.declared_at.y, x = var.declared_at.x, name = name, var = var, kind = "unused" })
          end
       elseif has_var_been_used(var) and t.typename == "typedecl" and var.aliasing then
          var.aliasing.has_been_written_to = var.has_been_written_to
@@ -284,7 +284,7 @@ local function check_var_usage(scope)
       end
    end
    if usage_warnings then
-      table.sort(usage_warnings, function(a, b)
+      _tl_table.sort(usage_warnings, function(a, b)
          return a.y < b.y or (a.y == b.y and a.x < b.x)
       end)
    end
@@ -294,7 +294,7 @@ end
 function Errors:check_var_usage(scope)
    local usage_warnings = check_var_usage(scope)
    if usage_warnings then
-      for _, u in ipairs(usage_warnings) do
+      for _, u in _tl_ipairs(usage_warnings) do
          if u.kind == "unused" then
             self:unused_warning(u.name, u.var)
          elseif u.kind == "written but not read" then
@@ -311,7 +311,7 @@ function Errors:check_var_usage(scope)
    end
 
    if scope.labels then
-      for name, node in pairs(scope.labels) do
+      for name, node in _tl_pairs(scope.labels) do
          if not node.used_label then
             self:add_warning("unused", node, "unused label ::%s::", name)
          end
@@ -328,8 +328,8 @@ end
 
 function Errors:fail_unresolved_labels(scope)
    if scope.pending_labels then
-      for name, nodes in pairs(scope.pending_labels) do
-         for _, node in ipairs(nodes) do
+      for name, nodes in _tl_pairs(scope.pending_labels) do
+         for _, node in _tl_ipairs(nodes) do
             self:add(node, "no visible label '" .. name .. "' for goto")
          end
       end
@@ -338,11 +338,11 @@ end
 
 function Errors:fail_unresolved_nominals(scope, global_scope)
    if global_scope and scope.pending_nominals then
-      for name, typs in pairs(scope.pending_nominals) do
+      for name, typs in _tl_pairs(scope.pending_nominals) do
          if not global_scope.pending_global_types[name] then
-            for _, typ in ipairs(typs) do
-               assert(typ.x)
-               assert(typ.y)
+            for _, typ in _tl_ipairs(typs) do
+               _tl_assert(typ.x)
+               _tl_assert(typ.y)
                self:add(typ, "unknown type %s", typ)
             end
          end

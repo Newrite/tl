@@ -1,4 +1,4 @@
-local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local io = _tl_compat and _tl_compat.io or io; local pairs = _tl_compat and _tl_compat.pairs or pairs; local string = _tl_compat and _tl_compat.string or string; local check = require("teal.check.check")
+local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local _tl_io = _tl_compat and _tl_compat.io or io; local _tl_pairs = _tl_compat and _tl_compat.pairs or pairs; local check = require("teal.check.check")
 local environment = require("teal.environment")
 
 local errors = require("teal.errors")
@@ -197,7 +197,7 @@ function Compiler:input(teal_code, filename)
 end
 
 function Compiler:open(filename)
-   local fd, err = io.open(filename, "rb")
+   local fd, err = _tl_io.open(filename, "rb")
    if not fd then
       return nil, "could not open " .. err
    end
@@ -392,7 +392,7 @@ teal.runtime_target = targets.detect
 
 function teal.warning_set()
    local warning_set = {}
-   for k, v in pairs(errors.warning_kinds) do
+   for k, v in _tl_pairs(errors.warning_kinds) do
       warning_set[k] = v
    end
    return warning_set

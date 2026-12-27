@@ -1,4 +1,4 @@
-local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local assert = _tl_compat and _tl_compat.assert or assert; local ipairs = _tl_compat and _tl_compat.ipairs or ipairs; local pairs = _tl_compat and _tl_compat.pairs or pairs; local string = _tl_compat and _tl_compat.string or string; local table = _tl_compat and _tl_compat.table or table; local tldebug = require("teal.debug")
+local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local _tl_assert = _tl_compat and _tl_compat.assert or assert; local _tl_ipairs = _tl_compat and _tl_compat.ipairs or ipairs; local _tl_pairs = _tl_compat and _tl_compat.pairs or pairs; local _tl_string = _tl_compat and _tl_compat.string or string; local _tl_table = _tl_compat and _tl_compat.table or table; local tldebug = require("teal.debug")
 local TL_DEBUG = tldebug.TL_DEBUG
 
 
@@ -494,25 +494,25 @@ local function show_fields(t, show)
    end
 
    local out = {}
-   table.insert(out, " (")
+   _tl_table.insert(out, " (")
    if t.elements then
-      table.insert(out, "{" .. show(t.elements) .. "}")
+      _tl_table.insert(out, "{" .. show(t.elements) .. "}")
    end
    if t.types then
       local tuple_types = {}
-      for _, child in ipairs(t.types) do
-         table.insert(tuple_types, show(child))
+      for _, child in _tl_ipairs(t.types) do
+         _tl_table.insert(tuple_types, show(child))
       end
-      table.insert(out, "{" .. table.concat(tuple_types, ", ") .. "}")
+      _tl_table.insert(out, "{" .. _tl_table.concat(tuple_types, ", ") .. "}")
    end
    local fs = {}
-   for _, k in ipairs(t.field_order) do
+   for _, k in _tl_ipairs(t.field_order) do
       local v = t.fields[k]
-      table.insert(fs, k .. ": " .. show(v))
+      _tl_table.insert(fs, k .. ": " .. show(v))
    end
-   table.insert(out, table.concat(fs, "; "))
-   table.insert(out, ")")
-   return table.concat(out)
+   _tl_table.insert(out, _tl_table.concat(fs, "; "))
+   _tl_table.insert(out, ")")
+   return _tl_table.concat(out)
 end
 
 local function show_type_base(t, short, seen)
@@ -529,16 +529,16 @@ local function show_type_base(t, short, seen)
    if t.typename == "nominal" then
       local ret
       if t.typevals then
-         local out = { table.concat(t.names, "."), "<" }
+         local out = { _tl_table.concat(t.names, "."), "<" }
          local vals = {}
-         for _, v in ipairs(t.typevals) do
-            table.insert(vals, show(v))
+         for _, v in _tl_ipairs(t.typevals) do
+            _tl_table.insert(vals, show(v))
          end
-         table.insert(out, table.concat(vals, ", "))
-         table.insert(out, ">")
-         ret = table.concat(out)
+         _tl_table.insert(out, _tl_table.concat(vals, ", "))
+         _tl_table.insert(out, ">")
+         ret = _tl_table.concat(out)
       else
-         ret = table.concat(t.names, ".")
+         ret = _tl_table.concat(t.names, ".")
       end
       if TL_DEBUG then
          ret = "nominal " .. ret
@@ -555,10 +555,10 @@ local function show_type_base(t, short, seen)
       return "self"
    elseif t.typename == "tuple" then
       local out = {}
-      for _, v in ipairs(t.tuple) do
-         table.insert(out, show(v))
+      for _, v in _tl_ipairs(t.tuple) do
+         _tl_table.insert(out, show(v))
       end
-      local list = table.concat(out, ", ")
+      local list = _tl_table.concat(out, ", ")
       if t.is_va then
          list = list .. "..."
       end
@@ -568,22 +568,22 @@ local function show_type_base(t, short, seen)
       return "(" .. list .. ")"
    elseif t.typename == "tupletable" then
       local out = {}
-      for _, v in ipairs(t.types) do
-         table.insert(out, show(v))
+      for _, v in _tl_ipairs(t.types) do
+         _tl_table.insert(out, show(v))
       end
-      return "{" .. table.concat(out, ", ") .. "}"
+      return "{" .. _tl_table.concat(out, ", ") .. "}"
    elseif t.typename == "poly" then
       local out = {}
-      for _, v in ipairs(t.types) do
-         table.insert(out, show(v))
+      for _, v in _tl_ipairs(t.types) do
+         _tl_table.insert(out, show(v))
       end
-      return "polymorphic function (with types " .. table.concat(out, " and ") .. ")"
+      return "polymorphic function (with types " .. _tl_table.concat(out, " and ") .. ")"
    elseif t.typename == "union" then
       local out = {}
-      for _, v in ipairs(t.types) do
-         table.insert(out, show(v))
+      for _, v in _tl_ipairs(t.types) do
+         _tl_table.insert(out, show(v))
       end
-      return table.concat(out, " | ")
+      return _tl_table.concat(out, " | ")
    elseif t.typename == "emptytable" then
       return "{}"
    elseif t.typename == "map" then
@@ -597,48 +597,48 @@ local function show_type_base(t, short, seen)
    elseif t.typename == "function" then
       local out = { "function(" }
       local args = {}
-      for i, v in ipairs(t.args.tuple) do
-         table.insert(args, ((i == #t.args.tuple and t.args.is_va) and "...: " or
+      for i, v in _tl_ipairs(t.args.tuple) do
+         _tl_table.insert(args, ((i == #t.args.tuple and t.args.is_va) and "...: " or
          (i > t.min_arity) and "? " or
          "") .. show(v))
       end
-      table.insert(out, table.concat(args, ", "))
-      table.insert(out, ")")
+      _tl_table.insert(out, _tl_table.concat(args, ", "))
+      _tl_table.insert(out, ")")
       if t.rets.tuple and #t.rets.tuple > 0 then
-         table.insert(out, ": ")
+         _tl_table.insert(out, ": ")
          local rets = {}
          if #t.rets.tuple > 1 then
-            table.insert(out, "(")
+            _tl_table.insert(out, "(")
          end
-         for i, v in ipairs(t.rets.tuple) do
-            table.insert(rets, show(v) .. (i == #t.rets.tuple and t.rets.is_va and "..." or ""))
+         for i, v in _tl_ipairs(t.rets.tuple) do
+            _tl_table.insert(rets, show(v) .. (i == #t.rets.tuple and t.rets.is_va and "..." or ""))
          end
-         table.insert(out, table.concat(rets, ", "))
+         _tl_table.insert(out, _tl_table.concat(rets, ", "))
          if #t.rets.tuple > 1 then
-            table.insert(out, ")")
+            _tl_table.insert(out, ")")
          end
       end
-      return table.concat(out)
+      return _tl_table.concat(out)
    elseif t.typename == "generic" then
       local out = {}
       local name, rest
       local tt = t.t
       if tt.typename == "record" or tt.typename == "interface" or tt.typename == "function" then
          name, rest = show(tt):match("^(%a+)(.*)")
-         table.insert(out, name)
+         _tl_table.insert(out, name)
       else
          rest = " " .. show(tt)
-         table.insert(out, "generic")
+         _tl_table.insert(out, "generic")
       end
-      table.insert(out, "<")
+      _tl_table.insert(out, "<")
       local typeargs = {}
-      for _, v in ipairs(t.typeargs) do
-         table.insert(typeargs, show(v))
+      for _, v in _tl_ipairs(t.typeargs) do
+         _tl_table.insert(typeargs, show(v))
       end
-      table.insert(out, table.concat(typeargs, ", "))
-      table.insert(out, ">")
-      table.insert(out, rest)
-      return table.concat(out)
+      _tl_table.insert(out, _tl_table.concat(typeargs, ", "))
+      _tl_table.insert(out, ">")
+      _tl_table.insert(out, rest)
+      return _tl_table.concat(out)
    elseif t.typename == "number" or
       t.typename == "integer" or
       t.typename == "boolean" or
@@ -649,7 +649,7 @@ local function show_type_base(t, short, seen)
          return "string"
       else
          return t.typename ..
-         (t.literal and string.format(" %q", t.literal) or "")
+         (t.literal and _tl_string.format(" %q", t.literal) or "")
       end
    elseif t.typename == "typevar" then
       return show_typevar(t.typevar, "typevar")
@@ -726,7 +726,7 @@ local function a_type(w, typename, t)
 end
 
 local function a_function(w, t)
-   assert(t.min_arity)
+   _tl_assert(t.min_arity)
    return a_type(w, "function", t)
 end
 
@@ -752,7 +752,7 @@ end
 
 local function shallow_copy_new_type(t)
    local copy = {}
-   for k, v in pairs(t) do
+   for k, v in _tl_pairs(t) do
       copy[k] = v
    end
    copy.typeid = new_typeid()
@@ -808,10 +808,10 @@ function types.is_valid_union(typ)
    local n_userdata_is_types = 0
    local n_string_enum = 0
    local has_primitive_string_type = false
-   for _, t in ipairs(typ.types) do
+   for _, t in _tl_ipairs(typ.types) do
       local ut, rt = type_for_union(t)
       if ut == "userdata" then
-         assert(rt.fields)
+         _tl_assert(rt.fields)
          if rt.meta_fields and rt.meta_fields["__is"] then
             n_userdata_is_types = n_userdata_is_types + 1
             if n_userdata_types > 0 then
@@ -928,52 +928,52 @@ types.map = function(self, ty, fns)
       copy.y = t.y
 
       if t.typename == "generic" then
-         assert(copy.typename == "generic")
+         _tl_assert(copy.typename == "generic")
 
          local ct = {}
-         for i, tf in ipairs(t.typeargs) do
+         for i, tf in _tl_ipairs(t.typeargs) do
             ct[i], same = resolve(tf, same)
          end
          copy.typeargs = ct
          copy.t, same = resolve(t.t, same)
       elseif t.typename == "array" then
-         assert(copy.typename == "array")
+         _tl_assert(copy.typename == "array")
 
          copy.elements, same = resolve(t.elements, same)
 
       elseif t.typename == "typearg" then
-         assert(copy.typename == "typearg")
+         _tl_assert(copy.typename == "typearg")
          copy.typearg = t.typearg
          if t.constraint then
             copy.constraint, same = resolve(t.constraint, same)
          end
       elseif t.typename == "unresolvable_typearg" then
-         assert(copy.typename == "unresolvable_typearg")
+         _tl_assert(copy.typename == "unresolvable_typearg")
          copy.typearg = t.typearg
       elseif t.typename == "unresolved_emptytable_value" then
-         assert(copy.typename == "unresolved_emptytable_value")
+         _tl_assert(copy.typename == "unresolved_emptytable_value")
          copy.emptytable_type = t.emptytable_type
       elseif t.typename == "typevar" then
-         assert(copy.typename == "typevar")
+         _tl_assert(copy.typename == "typevar")
          copy.typevar = t.typevar
          if t.constraint then
             copy.constraint, same = resolve(t.constraint, same)
          end
       elseif t.typename == "typedecl" then
-         assert(copy.typename == "typedecl")
+         _tl_assert(copy.typename == "typedecl")
          copy.def, same = resolve(t.def, same)
          copy.is_alias = t.is_alias
          copy.is_nested_alias = t.is_nested_alias
       elseif t.typename == "nominal" then
-         assert(copy.typename == "nominal")
+         _tl_assert(copy.typename == "nominal")
          copy.names = t.names
          copy.typevals = {}
-         for i, tf in ipairs(t.typevals) do
+         for i, tf in _tl_ipairs(t.typevals) do
             copy.typevals[i], same = resolve(tf, same)
          end
          copy.found = t.found
       elseif t.typename == "function" then
-         assert(copy.typename == "function")
+         _tl_assert(copy.typename == "function")
          copy.macroexp = t.macroexp
          copy.min_arity = t.min_arity
          copy.is_method = t.is_method
@@ -982,7 +982,7 @@ types.map = function(self, ty, fns)
          copy.rets, same = resolve(t.rets, same)
          copy.special_function_handler = t.special_function_handler
       elseif t.fields then
-         assert(copy.typename == "record" or copy.typename == "interface")
+         _tl_assert(copy.typename == "record" or copy.typename == "interface")
          copy.declname = t.declname
 
 
@@ -993,14 +993,14 @@ types.map = function(self, ty, fns)
 
          if t.types then
             copy.types = {}
-            for i, v in ipairs(t.types) do
+            for i, v in _tl_ipairs(t.types) do
                copy.types[i], same = resolve(v, same)
             end
          end
 
          if t.interface_list then
             copy.interface_list = {}
-            for i, v in ipairs(t.interface_list) do
+            for i, v in _tl_ipairs(t.interface_list) do
                copy.interface_list[i], same = resolve(v, same)
             end
          end
@@ -1009,7 +1009,7 @@ types.map = function(self, ty, fns)
 
          copy.fields = {}
          copy.field_order = {}
-         for i, k in ipairs(t.field_order) do
+         for i, k in _tl_ipairs(t.field_order) do
             copy.field_order[i] = k
             copy.fields[k], same = resolve(t.fields[k], same)
          end
@@ -1017,49 +1017,49 @@ types.map = function(self, ty, fns)
          if t.meta_fields then
             copy.meta_fields = {}
             copy.meta_field_order = {}
-            for i, k in ipairs(t.meta_field_order) do
+            for i, k in _tl_ipairs(t.meta_field_order) do
                copy.meta_field_order[i] = k
                copy.meta_fields[k], same = resolve(t.meta_fields[k], same)
             end
          end
       elseif t.typename == "map" then
-         assert(copy.typename == "map")
+         _tl_assert(copy.typename == "map")
          copy.keys, same = resolve(t.keys, same)
          copy.values, same = resolve(t.values, same)
       elseif t.typename == "union" then
-         assert(copy.typename == "union")
+         _tl_assert(copy.typename == "union")
          copy.types = {}
-         for i, tf in ipairs(t.types) do
+         for i, tf in _tl_ipairs(t.types) do
             copy.types[i], same = resolve(tf, same)
          end
 
          local _, err = types.is_valid_union(copy)
          if err then
             errs = errs or {}
-            table.insert(errs, types.error(err, copy))
+            _tl_table.insert(errs, types.error(err, copy))
          end
       elseif t.typename == "poly" then
-         assert(copy.typename == "poly")
+         _tl_assert(copy.typename == "poly")
          copy.types = {}
-         for i, tf in ipairs(t.types) do
+         for i, tf in _tl_ipairs(t.types) do
             copy.types[i], same = resolve(tf, same)
          end
       elseif t.typename == "tupletable" then
-         assert(copy.typename == "tupletable")
+         _tl_assert(copy.typename == "tupletable")
          copy.inferred_at = t.inferred_at
          copy.types = {}
-         for i, tf in ipairs(t.types) do
+         for i, tf in _tl_ipairs(t.types) do
             copy.types[i], same = resolve(tf, same)
          end
       elseif t.typename == "tuple" then
-         assert(copy.typename == "tuple")
+         _tl_assert(copy.typename == "tuple")
          copy.is_va = t.is_va
          copy.tuple = {}
-         for i, tf in ipairs(t.tuple) do
+         for i, tf in _tl_ipairs(t.tuple) do
             copy.tuple[i], same = resolve(tf, same)
          end
       elseif t.typename == "self" then
-         assert(copy.typename == "self")
+         _tl_assert(copy.typename == "self")
          if t.display_type ~= nil then
             copy.display_type, same = resolve(t.display_type, same)
          end
@@ -1085,7 +1085,7 @@ do
 
    local fresh_typevar_fns = {
       ["typevar"] = function(typeargs, t, resolve)
-         for _, ta in ipairs(typeargs) do
+         for _, ta in _tl_ipairs(typeargs) do
             if ta.typearg == t.typevar then
                return a_type(t, "typevar", {
                   typevar = (t.typevar:gsub("@.*", "")) .. "@" .. fresh_typevar_ctr,
@@ -1096,7 +1096,7 @@ do
          return t, false
       end,
       ["typearg"] = function(typeargs, t, resolve)
-         for _, ta in ipairs(typeargs) do
+         for _, ta in _tl_ipairs(typeargs) do
             if ta.typearg == t.typearg then
                return a_type(t, "typearg", {
                   typearg = (t.typearg:gsub("@.*", "")) .. "@" .. fresh_typevar_ctr,
@@ -1116,8 +1116,8 @@ do
          return newg, errs
       end
 
-      assert(newg.typename == "generic", "Internal Compiler Error: error creating fresh type variables")
-      assert(newg ~= g)
+      _tl_assert(newg.typename == "generic", "Internal Compiler Error: error creating fresh type variables")
+      _tl_assert(newg ~= g)
       newg.fresh = true
 
       return newg
@@ -1158,21 +1158,21 @@ function types.unite(w, typs, flatten_constants)
    while typs[i] or stack[1] do
       local t
       if stack[1] then
-         t = table.remove(stack)
+         t = _tl_table.remove(stack)
       else
          t = typs[i]
          i = i + 1
       end
       t = types.untuple(t)
       if t.typename == "union" then
-         for _, s in ipairs(t.types) do
-            table.insert(stack, s)
+         for _, s in _tl_ipairs(t.types) do
+            _tl_table.insert(stack, s)
          end
       else
          if types.lua_primitives[t.typename] and (flatten_constants or (t.typename == "string" and not t.literal)) then
             if not types_seen[t.typename] then
                types_seen[t.typename] = true
-               table.insert(ts, t)
+               _tl_table.insert(ts, t)
             end
          else
             local typeid = t.typeid
@@ -1181,7 +1181,7 @@ function types.unite(w, typs, flatten_constants)
             end
             if not types_seen[typeid] then
                types_seen[typeid] = true
-               table.insert(ts, t)
+               _tl_table.insert(ts, t)
             end
          end
       end
@@ -1234,7 +1234,7 @@ function types.wrap_generic_if_typeargs(typeargs, t)
       return t
    end
 
-   assert(not (t.typename == "typedecl"))
+   _tl_assert(not (t.typename == "typedecl"))
 
    local gt = a_type(t, "generic", { t = t })
    gt.typeargs = typeargs
@@ -1259,8 +1259,8 @@ function types.typedecl_to_nominal(w, name, t, resolved)
    local def = t.def
    if def.typename == "generic" then
       typevals = {}
-      for _, a in ipairs(def.typeargs) do
-         table.insert(typevals, a_type(a, "typevar", {
+      for _, a in _tl_ipairs(def.typeargs) do
+         _tl_table.insert(typevals, a_type(a, "typevar", {
             typevar = a.typearg,
             constraint = a.constraint,
          }))

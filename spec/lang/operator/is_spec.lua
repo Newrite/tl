@@ -461,12 +461,12 @@ end]]))
          print(x is integer)
          print(x is nil)
       ]], [[
-local x = nil
+local _tl_native_integer = math.type; local x = nil
 
 
-print(math.type(x) == "integer")
+print(_tl_native_integer(x) == "integer")
 print(x == nil)
-print(math.type(x) == "integer")
+print(_tl_native_integer(x) == "integer")
 print(x == nil)]], "5.4"))
 
    end)
@@ -625,12 +625,12 @@ print(x == nil)]], "5.4"))
             end
          end
       ]], [[
-         local type = type; local function process(ts)
+         local _tl_type = type; local function process(ts)
             local t
             t = ts[1]
-            if type(t) == "number" then
+            if _tl_type(t) == "number" then
                print(t + 1)
-            elseif type(t) == "string" or type(t) == "boolean" then
+            elseif _tl_type(t) == "string" or _tl_type(t) == "boolean" then
                print(t)
             end
          end
@@ -652,17 +652,17 @@ print(x == nil)]], "5.4"))
             end
          end
       ]], [[
-         local type = type
+         local _tl_type = type
 
 
          function process(ts)
             local t
             t = ts[1]
-            if type(t) == "number" then
+            if _tl_type(t) == "number" then
                print(t + 1)
-            elseif type(t) == "table" or type(t) == "boolean" then
+            elseif _tl_type(t) == "table" or _tl_type(t) == "boolean" then
                print(t)
-            elseif type(t) == "userdata" then
+            elseif _tl_type(t) == "userdata" then
                print(t)
             end
          end
@@ -683,13 +683,13 @@ print(x == nil)]], "5.4"))
             return 3
          end
       ]], [[
-         local type = type; Foo = {}
+         local _tl_type = type; Foo = {}
 
 
 
          function repro(x)
             local y = x
-            if type(y) == "string" or type(y) == "table" then
+            if _tl_type(y) == "string" or _tl_type(y) == "table" then
                return 1
             elseif y == nil then
                return 2

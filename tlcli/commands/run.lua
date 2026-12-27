@@ -1,4 +1,4 @@
-local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local assert = _tl_compat and _tl_compat.assert or assert; local ipairs = _tl_compat and _tl_compat.ipairs or ipairs; local load = _tl_compat and _tl_compat.load or load; local os = _tl_compat and _tl_compat.os or os; local string = _tl_compat and _tl_compat.string or string; local table = _tl_compat and _tl_compat.table or table; local _tl_table_unpack = unpack or table.unpack
+local _tl_compat; if (tonumber((_VERSION or ''):match('[%d.]*$')) or 0) < 5.3 then local p, m = pcall(require, 'compat53.module'); if p then _tl_compat = m end end; local _tl_assert = _tl_compat and _tl_compat.assert or assert; local _tl_ipairs = _tl_compat and _tl_compat.ipairs or ipairs; local _tl_load = _tl_compat and _tl_compat.load or load; local _tl_os = _tl_compat and _tl_compat.os or os; local _tl_table = _tl_compat and _tl_compat.table or table; local _tl_table_unpack = unpack or table.unpack
 
 
 
@@ -21,14 +21,14 @@ local function type_check_and_load(tlconfig, filename)
    local is_tl = filename:match("%.tl$")
    local _, summary = report.report_all_errors(tlconfig, compiler, not is_tl)
    if summary.any_syntax_err then
-      os.exit(1)
+      _tl_os.exit(1)
    end
 
    if is_tl and summary.any_type_err then
-      os.exit(1)
+      _tl_os.exit(1)
    end
 
-   local chunk, chunk_err = load(module:gen(), "@" .. filename)
+   local chunk, chunk_err = _tl_load(module:gen(), "@" .. filename)
    if chunk_err then
       common.die("Internal Compiler Error: Teal generator produced invalid Lua. " ..
       "Please report a bug at https://github.com/teal-language/tl\n\n" .. tostring(chunk_err))
@@ -48,8 +48,8 @@ return function(tlconfig, args)
 
    if args["require"] then
       tlconfig._init_env_modules = {}
-      for _, module in ipairs(args["require"]) do
-         table.insert(tlconfig._init_env_modules, module)
+      for _, module in _tl_ipairs(args["require"]) do
+         _tl_table.insert(tlconfig._init_env_modules, module)
       end
    end
 
@@ -72,11 +72,11 @@ return function(tlconfig, args)
    end
 
 
-   for p2, a in ipairs(neg_arg) do
+   for p2, a in _tl_ipairs(neg_arg) do
       arg[-p2] = a
    end
 
-   for p2, a in ipairs(args["script"]) do
+   for p2, a in _tl_ipairs(args["script"]) do
       arg[p2 - 1] = a
    end
 
@@ -88,9 +88,9 @@ return function(tlconfig, args)
 
    teal.loader()
 
-   assert(not perf.is_turbo_on())
+   _tl_assert(not perf.is_turbo_on())
 
-   for _, module in ipairs(args["require"]) do
+   for _, module in _tl_ipairs(args["require"]) do
       require(module)
    end
 
