@@ -5966,7 +5966,9 @@ function tl.generate(ast: tl.Node, gen_target: GenTarget, opts?: GenerateOptions
                if runtime_type == "integer" then
                   table.insert(out, (node.compat_alias or "math.type") .. "(")
                   add_child(out, children[1], "", indent)
-                  table.insert(out, node.compat_alias and gen_target == "5.1" and ")" or ") == \"integer\"")
+                  -- The checker binds the helper. A later emitter may target another Lua version.
+                  local predicate = node.compat_alias and node.compat_ref == "integer"
+                  table.insert(out, predicate and ")" or ") == \"integer\"")
                elseif runtime_type == "nil" then
                   add_child(out, children[1], "", indent)
                   table.insert(out, " == nil")

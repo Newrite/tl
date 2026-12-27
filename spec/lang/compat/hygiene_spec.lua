@@ -105,6 +105,38 @@ describe("Lua 5.1 compatibility bindings", function()
       })
    end)
 
+   it("uses the bound integer helper when the emitter target differs from the checker", function()
+      -- Cyan run type checks for the project target but emits for the host.
+      local input = [[
+         return function(value: string | number): boolean
+            return value is integer
+         end
+      ]]
+      for _, target in ipairs({ "5.1", "5.3", "5.4" }) do
+         local env = assert(tl.new_env({ defaults = {
+            feat_lax = "off", gen_target = target, gen_compat = "off",
+         } }))
+         local _, result = tl.gen(input, env)
+         assert.same({}, result.syntax_errors)
+         assert.same({}, result.type_errors)
+         for _, host in ipairs({ "5.1", "5.3", "5.4" }) do
+            local code = assert(tl.generate(result.ast, host))
+            local globals = { math = {
+               floor = math.floor,
+               type = function(v)
+                  if type(v) == "number" then
+                     return v == math.floor(v) and "integer" or "float"
+                  end
+               end,
+            } }
+            local check = sandbox(code, globals)()
+            assert.is_true(check(2200), target .. " -> " .. host)
+            assert.is_false(check(2.5), target .. " -> " .. host)
+            assert.is_false(check("2200"), target .. " -> " .. host)
+         end
+      end
+   end)
+
    it("lowers floor and unary bit metamethods with one result on either receiver", function()
       local code = generate([[
          local record Left
