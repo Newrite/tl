@@ -114,3 +114,40 @@ assert(lua_code == "local x = 1\nlocal y = 2\nprint(x + y)")
 local lua_code2 = handle3:gen()
 assert(lua_code == lua_code2)
 ```
+
+## Resolving modules from memory
+
+The Newrite fork supports a `module_resolver` option in both `teal.compiler`
+and `tl.new_env`. An embedding host can supply a consistent snapshot of
+the modules available to one compilation.
+
+```lua
+local compiler = teal.compiler({
+   module_resolver = function(name)
+      if name == "example.cost" then
+         return "example/cost.tl", "return 25"
+      end
+      return nil, nil
+   end,
+})
+local input = compiler:input([[
+   local price: integer = require("example.cost")
+   return price
+]], "main.tl")
+local module, errors = input:check()
+assert(#errors.syntax_errors == 0 and #errors.type_errors == 0)
+```
+
+Return a stable filename with the correct extension and its source text.
+Use distinct filenames for distinct sources. The host chooses the precedence
+of declarations and implementations. A missing filename or missing text
+means the import is unavailable. The checker only searches the filesystem
+when no resolver is configured. The v2 `module_source` option can still
+overlay the text of an already resolved file. With `no_stdlib`, the resolver
+must also supply the requested prelude.
+
+The checker caches loaded modules within one compilation. Create a fresh
+compiler or environment after updating the snapshot. Check diagnostics
+for dependencies as well as entry points before using the output. This
+option only controls import resolution during checking. Explicit file
+operations and Lua's runtime `require` remain under separate control.

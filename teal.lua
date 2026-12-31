@@ -6493,7 +6493,17 @@ local function a_circular_require(w)
 end
 
 function require_file.search_and_load(env, module_name, extension_set)
-   local found, code, tried = require_file.search_module(module_name, extension_set)
+   local found
+   local code
+   local tried
+   if env.opts.module_resolver then
+      found, code = env.opts.module_resolver(module_name)
+      if not found or not code then
+         return nil, nil, { "no module '" .. module_name .. "' in resolver" }
+      end
+   else
+      found, code, tried = require_file.search_module(module_name, extension_set)
+   end
    if not found then
       return nil, nil, tried
    end
@@ -10331,6 +10341,11 @@ local environment = { EnvOptions = {}, Env = {}, Result = {} }
 
 
 
+
+
+
+
+
 environment.VERSION = VERSION
 environment.DEFAULT_GEN_COMPAT = "optional"
 environment.DEFAULT_GEN_TARGET = "5.3"
@@ -12577,6 +12592,7 @@ local teal = { CheckError = {}, Compiler = {}, Input = {}, TokenList = {}, Parse
 
 
 
+
 local Compiler = teal.Compiler
 local Module = teal.Module
 
@@ -12807,6 +12823,7 @@ function teal.compiler(opts)
    local compiler = setmetatable({}, Compiler_mt)
 
    local env_opts = {
+      module_resolver = opts and opts.module_resolver,
       feat_arity = opts and opts.feat_arity,
       gen_compat = opts and opts.gen_compat,
       gen_target = opts and opts.gen_target,

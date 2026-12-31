@@ -117,6 +117,7 @@ local record teal
    ----------------------------------------
 
    record CompilerOptions
+      module_resolver: environment.ModuleResolver
       feat_arity: Feat
       gen_compat: GenCompat
       gen_target: GenTarget
@@ -363,6 +364,7 @@ function teal.compiler(opts?: CompilerOptions): Compiler
    local compiler: Compiler = setmetatable({}, Compiler_mt)
 
    local env_opts = {
+      module_resolver = opts and opts.module_resolver,
       feat_arity = opts and opts.feat_arity,
       gen_compat = opts and opts.gen_compat,
       gen_target = opts and opts.gen_target,

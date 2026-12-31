@@ -46,7 +46,12 @@ local record environment
       "off"
    end
 
+   -- The host owns the module namespace. Return a filename and its source,
+   -- or nil for a missing module. A miss never falls back to disk.
+   type ModuleResolver = function(module_name: string): string, string
+
    record EnvOptions
+      module_resolver: ModuleResolver
       feat_arity: Feat
       gen_compat: GenCompat
       gen_target: GenTarget

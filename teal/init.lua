@@ -133,6 +133,7 @@ local teal = { CheckError = {}, Compiler = {}, Input = {}, TokenList = {}, Parse
 
 
 
+
 local Compiler = teal.Compiler
 local Module = teal.Module
 
@@ -363,6 +364,7 @@ function teal.compiler(opts)
    local compiler = setmetatable({}, Compiler_mt)
 
    local env_opts = {
+      module_resolver = opts and opts.module_resolver,
       feat_arity = opts and opts.feat_arity,
       gen_compat = opts and opts.gen_compat,
       gen_target = opts and opts.gen_target,

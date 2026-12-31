@@ -78,6 +78,7 @@ local v2 = { CheckOptions = {}, EnvOptions = {} }
 
 
 
+
 environment.set_require_module_fn(require_file.require_module)
 
 v2.warning_kinds = errors.warning_kinds
@@ -210,7 +211,10 @@ end
 v2.new_env = function(opts)
    local env = env_from_check_options(opts and opts.defaults)
 
-   if opts then env.module_source = opts.module_source end
+   if opts then
+      env.opts.module_resolver = opts.module_resolver
+      env.module_source = opts.module_source
+   end
    if opts and opts.predefined_modules then
       local ok, err = predefine_modules(env, opts.predefined_modules)
       if not ok then
@@ -6752,7 +6756,17 @@ local function a_circular_require(w)
 end
 
 function require_file.search_and_load(env, module_name, extension_set)
-   local found, code, tried = require_file.search_module(module_name, extension_set)
+   local found
+   local code
+   local tried
+   if env.opts.module_resolver then
+      found, code = env.opts.module_resolver(module_name)
+      if not found or not code then
+         return nil, nil, { "no module '" .. module_name .. "' in resolver" }
+      end
+   else
+      found, code, tried = require_file.search_module(module_name, extension_set)
+   end
    if not found then
       return nil, nil, tried
    end
@@ -10532,6 +10546,11 @@ local a_type = types.a_type
 
 
 local environment = { EnvOptions = {}, Env = {}, Result = {} }
+
+
+
+
+
 
 
 

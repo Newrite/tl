@@ -95,7 +95,17 @@ local function a_circular_require(w: Where): TypeDeclType
 end
 
 function require_file.search_and_load(env: Env, module_name: string, extension_set?: {Extension:boolean}): Result, string, {string}
-   local found, code, tried = require_file.search_module(module_name, extension_set)
+   local found: string
+   local code: string
+   local tried: {string}
+   if env.opts.module_resolver then
+      found, code = env.opts.module_resolver(module_name)
+      if not found or not code then
+         return nil, nil, { "no module '" .. module_name .. "' in resolver" }
+      end
+   else
+      found, code, tried = require_file.search_module(module_name, extension_set)
+   end
    if not found then
       return nil, nil, tried
    end
